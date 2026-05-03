@@ -7,7 +7,7 @@ export function Navigation() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 bg-[#1E3A8A] rounded flex items-center justify-center">
-              <img src="/logo.png" alt="DataLense logo" className="h-8 w-8" />
+              <img src="/logo-512.png" alt="DataLense logo" className="h-8 w-8" />
             </div>
             <span className="text-xl font-semibold text-[#1E3A8A]">DataLense</span>
           </div>
