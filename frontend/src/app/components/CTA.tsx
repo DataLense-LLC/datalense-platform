@@ -1,7 +1,9 @@
 import { motion } from 'motion/react';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { useNavigate } from 'react-router';
 
 export function CTA() {
+  const navigate = useNavigate();
   const benefits = [
     'Free 14-day trial',
     'No credit card required',
@@ -27,7 +29,11 @@ export function CTA() {
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
-            <button className="px-8 py-4 bg-[#3B82F6] text-white rounded-lg hover:bg-[#1E3A8A] transition-colors flex items-center justify-center gap-2 group">
+            <button
+              type="button"
+              onClick={() => navigate('/workspace')}
+              className="px-8 py-4 bg-[#3B82F6] text-white rounded-lg hover:bg-[#1E3A8A] transition-colors flex items-center justify-center gap-2 group cursor-pointer"
+            >
               Get Started Free
               <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </button>

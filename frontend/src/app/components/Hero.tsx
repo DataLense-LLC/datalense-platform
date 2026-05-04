@@ -1,8 +1,11 @@
 import { motion } from 'motion/react';
 import { ArrowRight, Sparkles } from 'lucide-react';
+import { useNavigate } from 'react-router';
 import { DataVisualization } from './DataVisualization';
 
 export function Hero() {
+  const navigate = useNavigate();
+
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-white to-gray-50">
       <div className="max-w-7xl mx-auto px-6 py-24 md:py-32">
@@ -27,7 +30,11 @@ export function Hero() {
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4">
-              <button className="px-6 py-3 bg-[#3B82F6] text-white rounded hover:bg-[#1E3A8A] transition-colors flex items-center justify-center gap-2 group">
+              <button
+                type="button"
+                onClick={() => navigate('/workspace')}
+                className="px-6 py-3 bg-[#3B82F6] text-white rounded hover:bg-[#1E3A8A] transition-colors flex items-center justify-center gap-2 group cursor-pointer"
+              >
                 Start Free Trial
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </button>

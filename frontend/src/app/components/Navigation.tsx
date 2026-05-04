@@ -1,6 +1,8 @@
-import { Database } from 'lucide-react';
+import { useNavigate } from 'react-router';
 
 export function Navigation() {
+  const navigate = useNavigate();
+
   return (
     <nav className="border-b border-gray-100 bg-white/80 backdrop-blur-sm sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-6 py-4">
@@ -20,8 +22,18 @@ export function Navigation() {
           </div>
 
           <div className="flex items-center gap-4">
-            <button className="text-sm text-gray-600 hover:text-[#1E3A8A] transition-colors">Sign In</button>
-            <button className="px-4 py-2 bg-[#3B82F6] text-white text-sm rounded hover:bg-[#1E3A8A] transition-colors">
+            <button
+              type="button"
+              onClick={() => navigate('/workspace')}
+              className="text-sm text-gray-600 hover:text-[#1E3A8A] transition-colors cursor-pointer"
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/workspace')}
+              className="px-4 py-2 bg-[#3B82F6] text-white text-sm rounded hover:bg-[#1E3A8A] transition-colors cursor-pointer"
+            >
               Get Started
             </button>
           </div>
