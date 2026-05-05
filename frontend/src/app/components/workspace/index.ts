@@ -3,7 +3,35 @@ export { HomePage } from './HomePage';
 export { WorkspaceMenuBar } from './WorkspaceMenuBar';
 export { DataModelIllustration } from './DataModelIllustration';
 export { DataSourceGrid } from './DataSourceGrid';
+export { WorksheetView } from './WorksheetView';
+export { ShowMePanel } from './ShowMePanel';
 export { VizThumbnail } from './VizThumbnail';
+export {
+  AnnotationsTab,
+  DEFAULT_INSIGHTS,
+  DEFAULT_VISUALS,
+  DescriptiveTab,
+  InsightsPreviewStrip,
+  PrescriptiveTab,
+  RegionSelectorStrip,
+  StateChoroplethMap,
+  SuperstoreDashboard,
+} from './dashboard';
+export type {
+  BreakdownKey,
+  DashboardFilters,
+  DashboardInsight,
+  DashboardTabId,
+  DashboardVisualRecord,
+  DateComparisonMode,
+  DateGranularity,
+  InsightSentiment,
+  KpiKey,
+  SavedDashboardPayload,
+  ScatterMetricKey,
+  StoredDatasetSnapshot,
+  SuperstoreDashboardHandle,
+} from './dashboard';
 export {
   inferRelationship,
   inferRelationships,

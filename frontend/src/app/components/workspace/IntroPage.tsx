@@ -268,7 +268,7 @@ export function IntroPage({ onSelectConnector }: IntroPageProps) {
             </h2>
             <button
               type="button"
-              onClick={() => handleOpenSource()}
+              onClick={() => navigate('/public-profile')}
               className="text-[13px] font-normal text-[#28689E] hover:underline cursor-pointer"
             >
               Open from DataLense Public

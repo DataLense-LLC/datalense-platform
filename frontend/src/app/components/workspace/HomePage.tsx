@@ -1,27 +1,50 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import {
   ArrowLeft,
+  ArrowLeftRight,
   ArrowRight,
+  ArrowUpDown,
   BarChart2,
   BookOpen,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Database,
+  Eraser,
+  Globe,
   LayoutGrid,
+  Maximize2,
   Network,
   PlusCircle,
   RefreshCw,
   Save,
   Search,
+  SortAsc,
+  SortDesc,
   Table2,
+  Type,
   Undo2,
   X,
 } from 'lucide-react';
 import { WorkspaceMenuBar } from './WorkspaceMenuBar';
 import { DataModelIllustration } from './DataModelIllustration';
 import { DataSourceGrid } from './DataSourceGrid';
+import { WorksheetView, type WorksheetStatusInfo } from './WorksheetView';
+import {
+  DEFAULT_INSIGHTS,
+  DEFAULT_VISUALS,
+  SuperstoreDashboard,
+  type SavedDashboardPayload,
+  type StoredDatasetSnapshot,
+  type SuperstoreDashboardHandle,
+} from './dashboard';
+import { getPrimarySheet } from './dashboard/superstoreMetrics';
+import {
+  createDashboard,
+  reconstructDataSource,
+  updateDashboard,
+} from '../publicProfile/dashboardApi';
 import {
   inferRelationship,
   inferRelationships,
@@ -35,7 +58,22 @@ import type {
   WorkspaceTab,
 } from './types';
 
-const MENU_ITEMS = ['File', 'Data', 'Window', 'Extensions', 'Help'];
+const DATA_SOURCE_MENU_ITEMS = ['File', 'Data', 'Window', 'Extensions', 'Help'];
+
+const WORKSHEET_MENU_ITEMS = [
+  'File',
+  'Data',
+  'Worksheet',
+  'Dashboard',
+  'Story',
+  'Analysis',
+  'Map',
+  'Format',
+  'Server',
+  'Window',
+  'Extensions',
+  'Help',
+];
 
 const INITIAL_TABS: WorkspaceTab[] = [
   { id: 'data-source', label: 'Data Source', kind: 'data-source' },
@@ -54,15 +92,40 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const dashboardRef = useRef<SuperstoreDashboardHandle | null>(null);
 
-  const stateDataSource = (
-    location.state as { dataSource?: DataSourceConfig } | null
-  )?.dataSource;
+  const locationState = location.state as {
+    dataSource?: DataSourceConfig;
+    editDashboard?: SavedDashboardPayload;
+    openDashboardTab?: boolean;
+  } | null;
+  const stateEditDashboard = locationState?.editDashboard ?? null;
+  const shouldOpenDashboard = Boolean(
+    locationState?.openDashboardTab || stateEditDashboard
+  );
+  const stateDataSource =
+    locationState?.dataSource ??
+    (stateEditDashboard
+      ? reconstructDataSource(
+          stateEditDashboard.datasetJson,
+          stateEditDashboard.dataSourceName
+        )
+      : undefined);
   const initialSource = propDataSource ?? stateDataSource ?? SAMPLE_SUPERSTORE_SOURCE;
   const initialDropped = initialSource.autoLoadModel ? initialSource.sheets : [];
   const initialRels = initialSource.autoLoadModel
     ? initialSource.relationships ?? inferRelationships(initialSource.sheets)
     : [];
+  const initialDashboardTab: WorkspaceTab | null = shouldOpenDashboard
+    ? {
+        id: 'dashboard-1',
+        label: 'Dashboard 1',
+        kind: 'dashboard',
+      }
+    : null;
+  const initialTabsList = initialDashboardTab
+    ? [...INITIAL_TABS, initialDashboardTab]
+    : INITIAL_TABS;
 
   const [activeSource, setActiveSource] = useState<DataSourceConfig>(initialSource);
   const [useDataInterpreter, setUseDataInterpreter] = useState(false);
@@ -77,11 +140,31 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
   const [selectedRelationshipId, setSelectedRelationshipId] = useState<string | null>(
     initialRels[initialRels.length - 1]?.id ?? null
   );
-  const [tabs, setTabs] = useState<WorkspaceTab[]>(INITIAL_TABS);
-  const [activeTabId, setActiveTabId] = useState<string>('data-source');
-  const [showGoToWorksheet, setShowGoToWorksheet] = useState<boolean>(
-    initialDropped.length > 0
+  const [tabs, setTabs] = useState<WorkspaceTab[]>(initialTabsList);
+  const [activeTabId, setActiveTabId] = useState<string>(
+    initialDashboardTab ? initialDashboardTab.id : 'data-source'
   );
+  const [showGoToWorksheet, setShowGoToWorksheet] = useState<boolean>(
+    !shouldOpenDashboard && initialDropped.length > 0
+  );
+  const [editingDashboard, setEditingDashboard] = useState<SavedDashboardPayload | null>(
+    stateEditDashboard
+  );
+  const [dashboardFullScreen, setDashboardFullScreen] = useState(false);
+  const [isSavingDashboard, setIsSavingDashboard] = useState(false);
+  const [dashboardSaveStatus, setDashboardSaveStatus] = useState<string | null>(null);
+  const [showMeOpen, setShowMeOpen] = useState<boolean>(true);
+  const [sortMode, setSortMode] = useState<'none' | 'asc' | 'desc'>('none');
+  const [swapCounter, setSwapCounter] = useState<number>(0);
+  const [clearCounter, setClearCounter] = useState<number>(0);
+  const [fitMode, setFitMode] = useState<string>('Standard');
+  const [worksheetStatus, setWorksheetStatus] = useState<WorksheetStatusInfo>({
+    marks: 0,
+    rows: 0,
+    cols: 0,
+    measureLabel: null,
+    measureTotal: null,
+  });
 
   const filteredSheets = activeSource.sheets.filter((sheet) =>
     sheet.name.toLowerCase().includes(sheetQuery.trim().toLowerCase())
@@ -233,6 +316,86 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
     setShowGoToWorksheet(false);
   };
 
+  const handleSaveDashboard = async (payload: SavedDashboardPayload) => {
+    if (isSavingDashboard) return;
+    setIsSavingDashboard(true);
+    setDashboardSaveStatus(null);
+    try {
+      const targetId = payload.id ?? editingDashboard?.id;
+      const result = targetId
+        ? await updateDashboard(targetId, payload)
+        : await createDashboard(payload);
+      setEditingDashboard(result.dashboard);
+      setDashboardSaveStatus(
+        result.source === 'backend'
+          ? 'Saved to PostgreSQL'
+          : 'Saved locally (backend offline)'
+      );
+    } finally {
+      setIsSavingDashboard(false);
+    }
+  };
+
+  const triggerSaveCurrentDashboard = () => {
+    if (isSavingDashboard) return;
+    if (activeTab.kind === 'dashboard' && dashboardRef.current) {
+      dashboardRef.current.save();
+      return;
+    }
+
+    const primarySheet = getPrimarySheet(activeSource);
+    let datasetJson: string | undefined;
+    if (primarySheet) {
+      const snapshot: StoredDatasetSnapshot = {
+        sourceName: activeSource.name,
+        connectorLabel: activeSource.connectorLabel,
+        sheet: {
+          ...primarySheet,
+          rows: (primarySheet.rows ?? []).slice(0, 300),
+        },
+      };
+      datasetJson = JSON.stringify(snapshot);
+    }
+
+    const fallbackPayload: SavedDashboardPayload = {
+      id: editingDashboard?.id,
+      title: editingDashboard?.title ?? `Super Sample Superstore Dashboard`,
+      author: editingDashboard?.author ?? 'DataLense User',
+      description:
+        editingDashboard?.description ??
+        `Interactive Superstore dashboard built from ${activeSource.name}.`,
+      dataSourceName: activeSource.name,
+      category: editingDashboard?.category ?? 'Business Dashboards',
+      defaultTab: editingDashboard?.defaultTab ?? 'DESCRIPTIVE',
+      visualConfigJson: editingDashboard?.visualConfigJson ?? '{}',
+      insightsJson: editingDashboard?.insightsJson ?? JSON.stringify(DEFAULT_INSIGHTS),
+      datasetJson: datasetJson ?? editingDashboard?.datasetJson,
+      visuals: editingDashboard?.visuals ?? DEFAULT_VISUALS,
+    };
+
+    void handleSaveDashboard(fallbackPayload);
+  };
+
+  const saveActionRef = useRef(triggerSaveCurrentDashboard);
+  saveActionRef.current = triggerSaveCurrentDashboard;
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        saveActionRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (!dashboardSaveStatus) return;
+    const timer = window.setTimeout(() => setDashboardSaveStatus(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [dashboardSaveStatus]);
+
   const activeTab = tabs.find((tab) => tab.id === activeTabId) ?? tabs[0];
 
   const childStackHeight =
@@ -259,71 +422,247 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
         aria-label="Add Excel connection"
       />
 
-      <WorkspaceMenuBar items={MENU_ITEMS} />
+      <WorkspaceMenuBar
+        items={
+          activeTab.kind === 'data-source'
+            ? DATA_SOURCE_MENU_ITEMS
+            : WORKSHEET_MENU_ITEMS
+        }
+      />
 
       {/* Workspace Toolbar */}
-      <div className="h-[40px] bg-[#FCFCFC] border-b border-[#E5E7EB] flex items-center px-3 gap-3.5 flex-shrink-0 select-none">
-        <button
-          type="button"
-          onClick={() => navigate('/workspace')}
-          title="Back to Start Page"
-          className="w-6 h-6 rounded-[2px] flex items-center justify-center hover:bg-[#EFEFEF] transition-colors cursor-pointer"
-        >
-          <img
-            src="/logo-512.png"
-            alt="DataLense Start"
-            className="w-4.5 h-4.5 object-contain"
-          />
-        </button>
+      <div className="h-[40px] bg-[#FCFCFC] border-b border-[#E5E7EB] flex items-center justify-between px-3 gap-2 flex-shrink-0 select-none">
+        <div className="flex items-center gap-3 overflow-x-auto">
+          <button
+            type="button"
+            onClick={() => navigate('/workspace')}
+            title="Back to Start Page"
+            className="w-6 h-6 rounded-[2px] flex items-center justify-center hover:bg-[#EFEFEF] transition-colors cursor-pointer flex-shrink-0"
+          >
+            <img
+              src="/logo-512.png"
+              alt="DataLense Start"
+              className="w-4.5 h-4.5 object-contain"
+            />
+          </button>
 
-        <button
-          type="button"
-          onClick={() => navigate('/workspace')}
-          title="Back"
-          className="p-1 text-[#9CA3AF] hover:text-[#4B5563] hover:bg-[#EFEFEF] rounded-[2px] transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          disabled
-          title="Forward"
-          className="p-1 text-[#C5CBD3] cursor-default"
-        >
-          <ArrowRight className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          onClick={handleUndo}
-          disabled={droppedTables.length === 0}
-          title="Undo"
-          className={`p-1 rounded-[2px] flex items-center gap-0.5 transition-colors ${
-            droppedTables.length > 0
-              ? 'text-[#6B7280] hover:text-[#1F2937] hover:bg-[#EFEFEF] cursor-pointer'
-              : 'text-[#C5CBD3] cursor-default'
-          }`}
-        >
-          <Undo2 className="w-4 h-4" />
-          <ChevronDown className="w-2.5 h-2.5" />
-        </button>
-        <button
-          type="button"
-          title="Save"
-          className="p-1 text-[#9CA3AF] hover:text-[#4B5563] hover:bg-[#EFEFEF] rounded-[2px] transition-colors cursor-pointer"
-        >
-          <Save className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          title="Reload or replace workbook"
-          className="p-1 text-[#9CA3AF] hover:text-[#4B5563] hover:bg-[#EFEFEF] rounded-[2px] transition-colors cursor-pointer"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-        </button>
+          <button
+            type="button"
+            onClick={() => navigate('/workspace')}
+            title="Back"
+            className="p-1 text-[#9CA3AF] hover:text-[#4B5563] hover:bg-[#EFEFEF] rounded-[2px] transition-colors cursor-pointer flex-shrink-0"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            disabled
+            title="Forward"
+            className="p-1 text-[#C5CBD3] cursor-default flex-shrink-0"
+          >
+            <ArrowRight className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={handleUndo}
+            disabled={droppedTables.length === 0 || activeTab.kind !== 'data-source'}
+            title="Undo"
+            className={`p-1 rounded-[2px] flex items-center gap-0.5 transition-colors flex-shrink-0 ${
+              droppedTables.length > 0 && activeTab.kind === 'data-source'
+                ? 'text-[#6B7280] hover:text-[#1F2937] hover:bg-[#EFEFEF] cursor-pointer'
+                : 'text-[#C5CBD3] cursor-default'
+            }`}
+          >
+            <Undo2 className="w-4 h-4" />
+            <ChevronDown className="w-2.5 h-2.5" />
+          </button>
+          <button
+            type="button"
+            onClick={triggerSaveCurrentDashboard}
+            disabled={isSavingDashboard}
+            title="Save dashboard to saved list (Ctrl+S)"
+            className="p-1 text-[#9CA3AF] hover:text-[#4B5563] hover:bg-[#EFEFEF] disabled:opacity-50 rounded-[2px] transition-colors cursor-pointer flex-shrink-0"
+          >
+            <Save className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            title="Reload or replace workbook"
+            className="p-1 text-[#9CA3AF] hover:text-[#4B5563] hover:bg-[#EFEFEF] rounded-[2px] transition-colors cursor-pointer flex-shrink-0"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+          </button>
+
+          {activeTab.kind === 'sheet' && (
+            <>
+              <span className="h-4 w-px bg-[#D8DCE0] mx-0.5 flex-shrink-0" />
+              <button
+                type="button"
+                onClick={() => handleAddTab('sheet')}
+                title="New Worksheet"
+                className="p-1 text-[#4B5563] hover:bg-[#EFEFEF] rounded-[2px] cursor-pointer flex-shrink-0"
+              >
+                <BarChart2 className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setClearCounter((c) => c + 1)}
+                title="Clear Sheet"
+                className="p-1 text-[#4B5563] hover:bg-[#EFEFEF] rounded-[2px] cursor-pointer flex-shrink-0"
+              >
+                <Eraser className="w-3.5 h-3.5" />
+              </button>
+              <span className="h-4 w-px bg-[#D8DCE0] mx-0.5 flex-shrink-0" />
+              <button
+                type="button"
+                onClick={() => setSwapCounter((c) => c + 1)}
+                title="Swap Rows and Columns"
+                className="p-1 text-[#4B5563] hover:bg-[#EFEFEF] rounded-[2px] cursor-pointer flex-shrink-0"
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setSortMode((m) => (m === 'asc' ? 'none' : 'asc'))}
+                title="Sort Ascending"
+                className={`p-1 rounded-[2px] cursor-pointer flex-shrink-0 ${
+                  sortMode === 'asc'
+                    ? 'bg-[#E3EEF7] text-[#1D6FA5]'
+                    : 'text-[#4B5563] hover:bg-[#EFEFEF]'
+                }`}
+              >
+                <SortAsc className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setSortMode((m) => (m === 'desc' ? 'none' : 'desc'))}
+                title="Sort Descending"
+                className={`p-1 rounded-[2px] cursor-pointer flex-shrink-0 ${
+                  sortMode === 'desc'
+                    ? 'bg-[#E3EEF7] text-[#1D6FA5]'
+                    : 'text-[#4B5563] hover:bg-[#EFEFEF]'
+                }`}
+              >
+                <SortDesc className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                title="Toggle Sort"
+                onClick={() =>
+                  setSortMode((m) => (m === 'none' ? 'desc' : m === 'desc' ? 'asc' : 'none'))
+                }
+                className="p-1 text-[#9CA3AF] hover:text-[#4B5563] hover:bg-[#EFEFEF] rounded-[2px] cursor-pointer flex-shrink-0"
+              >
+                <ArrowUpDown className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                title="Show Mark Labels"
+                className="p-1 text-[#9CA3AF] hover:text-[#4B5563] hover:bg-[#EFEFEF] rounded-[2px] cursor-pointer flex-shrink-0"
+              >
+                <Type className="w-3.5 h-3.5" />
+              </button>
+              <div className="relative flex-shrink-0">
+                <select
+                  value={fitMode}
+                  onChange={(e) => setFitMode(e.target.value)}
+                  aria-label="View fit mode"
+                  className="appearance-none bg-white border border-[#D1D5DB] rounded-[2px] pl-2 pr-6 py-0.5 text-[12px] text-[#333333] focus:outline-none cursor-pointer"
+                >
+                  <option value="Standard">Standard</option>
+                  <option value="Fit Width">Fit Width</option>
+                  <option value="Fit Height">Fit Height</option>
+                  <option value="Entire View">Entire View</option>
+                </select>
+                <ChevronDown className="w-3 h-3 text-[#4B5563] pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2" />
+              </div>
+              <button
+                type="button"
+                title="Presentation mode"
+                className="p-1 text-[#6B7280] hover:bg-[#EFEFEF] rounded-[2px] cursor-pointer flex-shrink-0"
+              >
+                <Maximize2 className="w-3.5 h-3.5" />
+              </button>
+            </>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {activeTab.kind !== 'dashboard' && (isSavingDashboard || dashboardSaveStatus) && (
+            <span className="text-[11.5px] px-2 py-0.5 rounded-[2px] bg-[#EBF3F9] text-[#2D5E7D] border border-[#C6DCEB] whitespace-nowrap">
+              {isSavingDashboard ? 'Saving...' : dashboardSaveStatus}
+            </span>
+          )}
+
+          <button
+            type="button"
+            onClick={() => navigate('/public-profile')}
+            title="Open Public Profile gallery"
+            className="px-2.5 py-1 rounded-[2px] flex items-center gap-1.5 text-[12px] font-medium text-[#2D5E7D] hover:bg-[#EBF3F9] border border-[#C6DCEB] transition-colors cursor-pointer flex-shrink-0"
+          >
+            <Globe className="w-3.5 h-3.5" />
+            <span>Public Profile</span>
+          </button>
+
+          {activeTab.kind === 'sheet' && (
+            <button
+              type="button"
+              onClick={() => setShowMeOpen((prev) => !prev)}
+              className={`px-2.5 py-1 rounded-[2px] flex items-center gap-1.5 text-[12px] font-medium transition-colors cursor-pointer flex-shrink-0 ${
+                showMeOpen
+                  ? 'bg-[#EAECEF] text-[#111827] border border-[#D1D5DB]'
+                  : 'text-[#374151] hover:bg-[#EFEFEF] border border-transparent'
+              }`}
+            >
+              <div className="grid grid-cols-3 gap-[1.5px] w-3.5 h-3">
+                <span className="bg-[#4E79A7] rounded-[0.5px]" />
+                <span className="bg-[#E15759] rounded-[0.5px]" />
+                <span className="bg-[#F28E2B] rounded-[0.5px]" />
+                <span className="bg-[#76B7B2] rounded-[0.5px]" />
+                <span className="bg-[#59A14F] rounded-[0.5px]" />
+                <span className="bg-[#4E79A7] rounded-[0.5px]" />
+              </div>
+              <span>Show Me</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Main Split Workspace */}
+      {activeTab.kind === 'dashboard' ? (
+        <SuperstoreDashboard
+          ref={dashboardRef}
+          key={editingDashboard?.id ?? 'new-dashboard'}
+          dataSource={activeSource}
+          initialDashboard={editingDashboard}
+          isFullScreen={dashboardFullScreen}
+          onEnterFullScreen={() => {
+            if (editingDashboard?.id) {
+              navigate(`/public-profile/${encodeURIComponent(editingDashboard.id)}`, {
+                state: { dashboard: editingDashboard },
+              });
+            } else {
+              setDashboardFullScreen(true);
+            }
+          }}
+          onExitFullScreen={() => setDashboardFullScreen(false)}
+          onSaveToProfile={handleSaveDashboard}
+          isSaving={isSavingDashboard}
+          saveStatus={dashboardSaveStatus}
+        />
+      ) : activeTab.kind !== 'data-source' ? (
+        <WorksheetView
+          sheetLabel={activeTab.label}
+          activeSource={activeSource}
+          droppedTables={droppedTables}
+          showMeOpen={showMeOpen}
+          sortMode={sortMode}
+          swapCounter={swapCounter}
+          clearCounter={clearCounter}
+          onStatusChange={setWorksheetStatus}
+        />
+      ) : (
       <div className="flex-1 flex min-h-0">
         {/* Left Sidebar */}
         <aside className="w-[248px] flex-shrink-0 bg-[#F7F7F7] border-r border-[#DCDCDC] flex flex-col select-none">
@@ -710,6 +1049,7 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
           )}
         </main>
       </div>
+      )}
 
       {/* Bottom Tab Bar */}
       <footer className="h-[34px] bg-[#F5F5F5] border-t border-[#D4D4D4] flex items-center justify-between flex-shrink-0 select-none relative">
@@ -823,6 +1163,25 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
           </button>
         </div>
       </footer>
+
+      {/* Worksheet Status Bar */}
+      {activeTab.kind === 'sheet' && (
+        <div className="h-[22px] bg-[#F2F2F2] border-t border-[#DFDFDF] px-3 flex items-center gap-4 text-[11px] text-[#4B5563] flex-shrink-0 select-none tabular-nums">
+          <span>
+            {worksheetStatus.marks} {worksheetStatus.marks === 1 ? 'mark' : 'marks'}
+          </span>
+          <span>
+            {worksheetStatus.rows} {worksheetStatus.rows === 1 ? 'row' : 'rows'} by{' '}
+            {worksheetStatus.cols} {worksheetStatus.cols === 1 ? 'column' : 'columns'}
+          </span>
+          {worksheetStatus.measureLabel && worksheetStatus.measureTotal !== null && (
+            <span>
+              {worksheetStatus.measureLabel}:{' '}
+              {Math.round(worksheetStatus.measureTotal).toLocaleString()}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
