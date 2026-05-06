@@ -1,5 +1,6 @@
 import { SAMPLE_SUPERSTORE_SOURCE } from '../workspace/excelParser';
-import type { DataSourceConfig } from '../workspace/types';
+import type { DataSourceConfig, SheetItem } from '../workspace/types';
+import type { WorksheetProjectState } from '../workspace/WorksheetView';
 import {
   DEFAULT_INSIGHTS,
   DEFAULT_VISUALS,
@@ -232,6 +233,25 @@ function writeLocalDashboards(items: SavedDashboardPayload[]): void {
   }
 }
 
+export function serializeDatasetSnapshot(
+  dataSource: DataSourceConfig,
+  selectedSheets?: SheetItem[]
+): string {
+  const sourceSheets =
+    selectedSheets && selectedSheets.length > 0 ? selectedSheets : dataSource.sheets;
+  const trimmedSheets = sourceSheets.map((sheet) => ({
+    ...sheet,
+    rows: (sheet.rows ?? []).slice(0, 300),
+  }));
+  const snapshot: StoredDatasetSnapshot = {
+    sourceName: dataSource.name,
+    connectorLabel: dataSource.connectorLabel,
+    sheet: trimmedSheets[0],
+    sheets: trimmedSheets,
+  };
+  return JSON.stringify(snapshot);
+}
+
 export function reconstructDataSource(
   datasetJson?: string,
   fallbackName?: string
@@ -239,12 +259,18 @@ export function reconstructDataSource(
   if (datasetJson) {
     try {
       const snapshot = JSON.parse(datasetJson) as StoredDatasetSnapshot;
-      if (snapshot?.sheet && Array.isArray(snapshot.sheet.rows)) {
+      const sheets =
+        Array.isArray(snapshot?.sheets) && snapshot.sheets.length > 0
+          ? snapshot.sheets
+          : snapshot?.sheet && Array.isArray(snapshot.sheet.rows)
+            ? [snapshot.sheet]
+            : [];
+      if (sheets.length > 0) {
         return {
           name: snapshot.sourceName || fallbackName || 'sample_-_superstore',
           connectorLabel: snapshot.connectorLabel || 'Microsoft Excel',
-          sheets: [snapshot.sheet],
-          autoLoadModel: true,
+          sheets,
+          autoLoadModel: false,
         };
       }
     } catch {
@@ -433,6 +459,38 @@ export async function incrementLikes(id: string): Promise<number | null> {
   } catch {
     return null;
   }
+}
+
+export function parseWorksheetState(
+  item?: SavedDashboardPayload | null
+): WorksheetProjectState | null {
+  if (!item?.visualConfigJson) return null;
+  try {
+    const parsed = JSON.parse(item.visualConfigJson) as Partial<WorksheetProjectState>;
+    if (item.category === 'Worksheet' || parsed.kind === 'worksheet') {
+      return {
+        kind: 'worksheet',
+        sheetLabel: parsed.sheetLabel || item.title || 'Sheet 1',
+        columnPills: Array.isArray(parsed.columnPills) ? parsed.columnPills : [],
+        rowPills: Array.isArray(parsed.rowPills) ? parsed.rowPills : [],
+        filterPills: Array.isArray(parsed.filterPills) ? parsed.filterPills : [],
+        filterValues: parsed.filterValues ?? {},
+        colorField: parsed.colorField ?? null,
+        sizeField: parsed.sizeField ?? null,
+        labelField: parsed.labelField ?? null,
+        showLabels: Boolean(parsed.showLabels),
+        chartKind: parsed.chartKind ?? 'horizontal-bars',
+        sortMode: parsed.sortMode ?? 'none',
+        selectedSlice: parsed.selectedSlice ?? null,
+        droppedTableIds: Array.isArray(parsed.droppedTableIds)
+          ? parsed.droppedTableIds
+          : [],
+      };
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 export function formatViewCount(count = 0): string {

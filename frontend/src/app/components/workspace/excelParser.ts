@@ -203,21 +203,20 @@ export async function parseExcelFile(file: File): Promise<DataSourceConfig> {
   });
 
   const connectorLabel = /\.csv$/i.test(file.name) ? 'Text file' : 'Microsoft Excel';
-  const relationships = inferRelationships(sheets);
 
   return {
     name: stripFileExtension(file.name),
     connectorLabel,
     sheets,
-    autoLoadModel: true,
-    relationships,
+    autoLoadModel: false,
+    relationships: [],
   };
 }
 
 export const SAMPLE_SUPERSTORE_SOURCE: DataSourceConfig = {
   name: 'sample_-_superstore',
   connectorLabel: 'Microsoft Excel',
-  autoLoadModel: true,
+  autoLoadModel: false,
   sheets: [
     {
       id: 'orders-0',
@@ -421,7 +420,3 @@ export const SAMPLE_SUPERSTORE_SOURCE: DataSourceConfig = {
     },
   ],
 };
-
-SAMPLE_SUPERSTORE_SOURCE.relationships = inferRelationships(
-  SAMPLE_SUPERSTORE_SOURCE.sheets
-);

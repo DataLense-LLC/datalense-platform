@@ -12,7 +12,9 @@ export {
   incrementLikes,
   incrementViews,
   listDashboards,
+  parseWorksheetState,
   reconstructDataSource,
+  serializeDatasetSnapshot,
   updateDashboard,
 } from './dashboardApi';
 export type {

@@ -1,5 +1,5 @@
 import { forwardRef, useImperativeHandle, useMemo, useState } from 'react';
-import { ChevronDown, Maximize2, Minimize2, Save } from 'lucide-react';
+import { Check, ChevronDown, Maximize2, Minimize2, Save, Share2 } from 'lucide-react';
 import type { DataSourceConfig } from '../types';
 import { AnnotationsTab } from './AnnotationsTab';
 import { DescriptiveTab } from './DescriptiveTab';
@@ -89,6 +89,7 @@ export const SuperstoreDashboard = forwardRef<
     initialDashboard?.defaultTab ?? 'DESCRIPTIVE'
   );
   const [insights, setInsights] = useState<DashboardInsight[]>(parsedInitialInsights);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [filters, setFilters] = useState<DashboardFilters>({
     startDate: parsedInitialConfig.startDate ?? bounds.start,
     endDate: parsedInitialConfig.endDate ?? bounds.end,
@@ -191,6 +192,18 @@ export const SuperstoreDashboard = forwardRef<
   useImperativeHandle(ref, () => ({
     save: handleSave,
   }));
+
+  const handleCopyShareLink = async () => {
+    if (!initialDashboard?.id) return;
+    const url = `${window.location.origin}/public-profile/${encodeURIComponent(initialDashboard.id)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // clipboard permission unavailable
+    }
+  };
 
   return (
     <div
@@ -395,6 +408,17 @@ export const SuperstoreDashboard = forwardRef<
         </div>
 
         <div className="flex items-center gap-2 flex-shrink-0">
+          {initialDashboard?.id && (
+            <button
+              type="button"
+              onClick={handleCopyShareLink}
+              className="px-3 py-1.5 bg-white/15 hover:bg-white/25 text-white text-[12px] font-medium rounded-[2px] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Share2 className="w-3.5 h-3.5" />}
+              <span>{copiedLink ? 'Link Copied' : 'Share'}</span>
+            </button>
+          )}
+
           {onEditDashboard && isFullScreen && (
             <button
               type="button"

@@ -75,7 +75,8 @@ export interface SavedDashboardPayload {
 export interface StoredDatasetSnapshot {
   sourceName: string;
   connectorLabel: string;
-  sheet: SheetItem;
+  sheet?: SheetItem;
+  sheets?: SheetItem[];
 }
 
 export const DEFAULT_INSIGHTS: DashboardInsight[] = [

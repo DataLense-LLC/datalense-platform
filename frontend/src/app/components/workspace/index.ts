@@ -4,6 +4,12 @@ export { WorkspaceMenuBar } from './WorkspaceMenuBar';
 export { DataModelIllustration } from './DataModelIllustration';
 export { DataSourceGrid } from './DataSourceGrid';
 export { WorksheetView } from './WorksheetView';
+export type {
+  WorksheetField,
+  WorksheetProjectState,
+  WorksheetStatusInfo,
+  WorksheetViewHandle,
+} from './WorksheetView';
 export { ShowMePanel } from './ShowMePanel';
 export { VizThumbnail } from './VizThumbnail';
 export {
