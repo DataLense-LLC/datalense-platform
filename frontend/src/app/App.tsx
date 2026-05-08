@@ -1,9 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { Hero } from './components/Hero';
-import { Features } from './components/Features';
-import { Stats } from './components/Stats';
-import { Platforms } from './components/Platforms';
-import { CTA } from './components/CTA';
 import { Navigation } from './components/Navigation';
 import { HomePage, IntroPage } from './components/workspace';
 import {
@@ -13,13 +9,16 @@ import {
 
 function LandingPage() {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-white flex flex-col">
       <Navigation />
-      <Hero />
-      <Stats />
-      <Features />
-      <Platforms />
-      <CTA />
+      <main className="flex-1">
+        <Hero />
+      </main>
+      <footer className="max-w-7xl w-full mx-auto px-6 py-8 border-t border-gray-200">
+        <div className="text-center text-sm text-gray-500">
+          <p>© 2026 DataLense. All rights reserved.</p>
+        </div>
+      </footer>
     </div>
   );
 }

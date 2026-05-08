@@ -209,7 +209,7 @@ export function PublicProfilePage() {
       <header className="h-[60px] bg-white border-b border-[#E5E7EB] px-6 lg:px-10 flex items-center justify-between gap-4 sticky top-0 z-30">
         <button
           type="button"
-          onClick={() => navigate('/workspace')}
+          onClick={() => navigate('/')}
           className="flex items-center gap-1.5 cursor-pointer flex-shrink-0"
         >
           <span className="text-[19px] font-bold tracking-tight text-[#1E3A5F]">
