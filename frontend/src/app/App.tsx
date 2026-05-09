@@ -6,6 +6,10 @@ import {
   DashboardFullscreenPage,
   PublicProfilePage,
 } from './components/publicProfile';
+import {
+  MergePdfPage,
+  PdfConvertersHome,
+} from './components/pdfConverters';
 
 function LandingPage() {
   return (
@@ -32,6 +36,8 @@ export default function App() {
         <Route path="/workspace/home" element={<HomePage />} />
         <Route path="/public-profile" element={<PublicProfilePage />} />
         <Route path="/public-profile/:id" element={<DashboardFullscreenPage />} />
+        <Route path="/pdf-converters" element={<PdfConvertersHome />} />
+        <Route path="/pdf-converters/merge" element={<MergePdfPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

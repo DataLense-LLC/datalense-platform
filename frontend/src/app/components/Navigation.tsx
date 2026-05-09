@@ -1,7 +1,31 @@
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { ChevronDown, FileStack, LayoutDashboard } from 'lucide-react';
 
 export function Navigation() {
   const navigate = useNavigate();
+  const [productOpen, setProductOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setProductOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setProductOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   return (
     <nav className="border-b border-gray-100 bg-white/80 backdrop-blur-sm sticky top-0 z-50">
@@ -18,12 +42,80 @@ export function Navigation() {
             <span className="text-xl font-semibold text-[#1E3A8A]">DataLense</span>
           </button>
 
-          {/* <div className="hidden md:flex items-center gap-8">
-            <a href="#platform" className="text-sm text-gray-600 hover:text-[#1E3A8A] transition-colors">Platform</a>
-            <a href="#solutions" className="text-sm text-gray-600 hover:text-[#1E3A8A] transition-colors">Solutions</a>
+          {/* Product Dropdown */}
+          <div className="flex items-center gap-8">
+            <div ref={dropdownRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setProductOpen((prev) => !prev)}
+                aria-expanded={productOpen}
+                aria-haspopup="menu"
+                className="flex items-center gap-1 text-sm font-medium text-gray-700 hover:text-[#1E3A8A] transition-colors cursor-pointer py-1"
+              >
+                <span>Product</span>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform ${
+                    productOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {productOpen && (
+                <div
+                  role="menu"
+                  className="absolute left-0 top-full mt-2 w-[260px] bg-white rounded-lg border border-gray-200 shadow-[0_12px_32px_rgba(15,23,42,0.12)] p-2 z-50"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setProductOpen(false);
+                      navigate('/pdf-converters');
+                    }}
+                    className="w-full text-left flex items-start gap-3 px-3 py-2.5 rounded-md hover:bg-gray-50 transition-colors cursor-pointer"
+                  >
+                    <span className="w-8 h-8 rounded-md bg-[#FDECEC] text-[#E5322D] flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <FileStack className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <div className="text-[13.5px] font-semibold text-gray-900">
+                        PDF Converters
+                      </div>
+                      <div className="text-[11.5px] text-gray-500">
+                        Merge and organize PDFs in browser
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setProductOpen(false);
+                      navigate('/workspace');
+                    }}
+                    className="w-full text-left flex items-start gap-3 px-3 py-2.5 rounded-md hover:bg-gray-50 transition-colors cursor-pointer"
+                  >
+                    <span className="w-8 h-8 rounded-md bg-[#EFF6FF] text-[#1E3A8A] flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <LayoutDashboard className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <div className="text-[13.5px] font-semibold text-gray-900">
+                        DataLense Workspace
+                      </div>
+                      <div className="text-[11.5px] text-gray-500">
+                        Connect data and build dashboards
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* <a href="#solutions" className="text-sm text-gray-600 hover:text-[#1E3A8A] transition-colors">Solutions</a>
             <a href="#pricing" className="text-sm text-gray-600 hover:text-[#1E3A8A] transition-colors">Pricing</a>
-            <a href="#docs" className="text-sm text-gray-600 hover:text-[#1E3A8A] transition-colors">Docs</a>
-          </div> */}
+            <a href="#docs" className="text-sm text-gray-600 hover:text-[#1E3A8A] transition-colors">Docs</a> */}
+          </div>
 
           <div className="flex items-center gap-4">
             <button
