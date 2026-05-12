@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router';
 import { FileStack } from 'lucide-react';
 
 interface PdfConvertersHeaderProps {
-  active?: 'home' | 'merge';
+  active?: 'home' | 'merge' | 'split';
 }
 
 export function PdfConvertersHeader({ active = 'home' }: PdfConvertersHeaderProps) {
@@ -38,6 +38,17 @@ export function PdfConvertersHeader({ active = 'home' }: PdfConvertersHeaderProp
             }`}
           >
             MERGE PDF
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/pdf-converters/split')}
+            className={`cursor-pointer transition-colors ${
+              active === 'split'
+                ? 'text-[#E5322D]'
+                : 'text-[#374151] hover:text-[#E5322D]'
+            }`}
+          >
+            SPLIT PDF
           </button>
           <button
             type="button"

@@ -9,6 +9,7 @@ import {
 import {
   MergePdfPage,
   PdfConvertersHome,
+  SplitPdfPage,
 } from './components/pdfConverters';
 
 function LandingPage() {
@@ -38,6 +39,7 @@ export default function App() {
         <Route path="/public-profile/:id" element={<DashboardFullscreenPage />} />
         <Route path="/pdf-converters" element={<PdfConvertersHome />} />
         <Route path="/pdf-converters/merge" element={<MergePdfPage />} />
+        <Route path="/pdf-converters/split" element={<SplitPdfPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

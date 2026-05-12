@@ -57,10 +57,11 @@ const PDF_TOOLS: PdfToolCard[] = [
     description:
       'Separate one page or a whole set for easy conversion into independent PDF files.',
     category: 'Organize PDF',
+    route: '/pdf-converters/split',
     iconBg: 'bg-[#FDECEC]',
     iconColor: 'text-[#E5322D]',
     icon: Scissors,
-    available: false,
+    available: true,
   },
   {
     id: 'compress-pdf',
@@ -165,15 +166,15 @@ export function PdfConvertersHome() {
         {/* Heading matching Template 1 */}
         <div className="text-center max-w-[780px] mx-auto mb-10">
           <h1 className="text-[36px] md:text-[42px] font-bold text-[#1F242D] tracking-tight leading-tight">
-            Merge your PDFs in one place
+            Organize your PDFs in one place
           </h1>
           <p className="text-[17px] text-[#4B5563] mt-3 leading-relaxed">
-            Combine PDFs directly in your browser with complete privacy and zero uploads.
+            Merge and split PDFs directly in your browser with complete privacy and zero uploads.
           </p>
         </div>
 
-        {/* Tool Card */}
-        <div className="flex justify-center">
+        {/* Tool Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 max-w-[660px] mx-auto">
           {visibleTools.map((tool) => {
             const Icon = tool.icon;
             return (
@@ -181,7 +182,7 @@ export function PdfConvertersHome() {
                 key={tool.id}
                 type="button"
                 onClick={() => tool.route && navigate(tool.route)}
-                className="w-full max-w-[300px] text-left bg-white rounded-[8px] border border-[#E5E7EB] hover:border-[#E5322D]/60 hover:shadow-[0_8px_24px_rgba(229,50,45,0.09)] p-6 flex flex-col transition-all cursor-pointer"
+                className="w-full text-left bg-white rounded-[8px] border border-[#E5E7EB] hover:border-[#E5322D]/60 hover:shadow-[0_8px_24px_rgba(229,50,45,0.09)] p-6 flex flex-col transition-all cursor-pointer"
               >
                 <div
                   className={`w-10 h-10 rounded-[6px] ${tool.iconBg} ${tool.iconColor} flex items-center justify-center mb-4`}
