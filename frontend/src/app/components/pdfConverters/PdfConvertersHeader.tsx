@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router';
 import { FileStack } from 'lucide-react';
 
 interface PdfConvertersHeaderProps {
-  active?: 'home' | 'merge' | 'split' | 'word-to-pdf';
+  active?: 'home' | 'merge' | 'split' | 'pdf-to-word' | 'word-to-pdf';
 }
 
 export function PdfConvertersHeader({ active = 'home' }: PdfConvertersHeaderProps) {
@@ -49,6 +49,17 @@ export function PdfConvertersHeader({ active = 'home' }: PdfConvertersHeaderProp
             }`}
           >
             SPLIT PDF
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/pdf-converters/pdf-to-word')}
+            className={`cursor-pointer transition-colors ${
+              active === 'pdf-to-word'
+                ? 'text-[#2B579A]'
+                : 'text-[#374151] hover:text-[#2B579A]'
+            }`}
+          >
+            PDF TO WORD
           </button>
           <button
             type="button"

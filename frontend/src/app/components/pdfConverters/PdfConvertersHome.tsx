@@ -79,10 +79,11 @@ const PDF_TOOLS: PdfToolCard[] = [
     description:
       'Easily convert your PDF files into easy to edit DOC and DOCX documents.',
     category: 'Convert PDF',
+    route: '/pdf-converters/pdf-to-word',
     iconBg: 'bg-[#EAF1FB]',
     iconColor: 'text-[#3B73C5]',
     icon: FileText,
-    available: false,
+    available: true,
   },
   {
     id: 'pdf-to-ppt',
@@ -175,7 +176,7 @@ export function PdfConvertersHome() {
         </div>
 
         {/* Tool Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 max-w-[960px] mx-auto">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 max-w-[1140px] mx-auto">
           {visibleTools.map((tool) => {
             const Icon = tool.icon;
             return (

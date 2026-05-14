@@ -9,6 +9,7 @@ import {
 import {
   MergePdfPage,
   PdfConvertersHome,
+  PdfToWordPage,
   SplitPdfPage,
   WordToPdfPage,
 } from './components/pdfConverters';
@@ -41,6 +42,7 @@ export default function App() {
         <Route path="/pdf-converters" element={<PdfConvertersHome />} />
         <Route path="/pdf-converters/merge" element={<MergePdfPage />} />
         <Route path="/pdf-converters/split" element={<SplitPdfPage />} />
+        <Route path="/pdf-converters/pdf-to-word" element={<PdfToWordPage />} />
         <Route path="/pdf-converters/word-to-pdf" element={<WordToPdfPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
