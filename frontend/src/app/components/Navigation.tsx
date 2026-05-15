@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ChevronDown, FileStack, LayoutDashboard } from 'lucide-react';
+import { ThemeToggle } from './ThemeToggle';
 
 export function Navigation() {
   const navigate = useNavigate();
@@ -28,7 +29,7 @@ export function Navigation() {
   }, []);
 
   return (
-    <nav className="border-b border-gray-100 bg-white/80 backdrop-blur-sm sticky top-0 z-50">
+    <nav className="border-b border-gray-100 dark:border-slate-800 bg-white/80 dark:bg-slate-950/80 backdrop-blur-sm sticky top-0 z-50 transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-6 py-4">
         <div className="flex items-center justify-between">
           <button
@@ -39,7 +40,7 @@ export function Navigation() {
             <div className="w-8 h-8 bg-[#1E3A8A] rounded flex items-center justify-center">
               <img src="/logo-512.png" alt="DataLense logo" className="h-8 w-8" />
             </div>
-            <span className="text-xl font-semibold text-[#1E3A8A]">DataLense</span>
+            <span className="text-xl font-semibold text-[#1E3A8A] dark:text-white">DataLense</span>
           </button>
 
           {/* Product Dropdown */}
@@ -50,7 +51,7 @@ export function Navigation() {
                 onClick={() => setProductOpen((prev) => !prev)}
                 aria-expanded={productOpen}
                 aria-haspopup="menu"
-                className="flex items-center gap-1 text-sm font-medium text-gray-700 hover:text-[#1E3A8A] transition-colors cursor-pointer py-1"
+                className="flex items-center gap-1 text-sm font-medium text-gray-700 dark:text-slate-200 hover:text-[#1E3A8A] dark:hover:text-blue-400 transition-colors cursor-pointer py-1"
               >
                 <span>Product</span>
                 <ChevronDown
@@ -63,7 +64,7 @@ export function Navigation() {
               {productOpen && (
                 <div
                   role="menu"
-                  className="absolute left-0 top-full mt-2 w-[260px] bg-white rounded-lg border border-gray-200 shadow-[0_12px_32px_rgba(15,23,42,0.12)] p-2 z-50"
+                  className="absolute left-0 top-full mt-2 w-[260px] bg-white dark:bg-slate-900 rounded-lg border border-gray-200 dark:border-slate-700 shadow-[0_12px_32px_rgba(15,23,42,0.16)] p-2 z-50"
                 >
                   <button
                     type="button"
@@ -72,16 +73,16 @@ export function Navigation() {
                       setProductOpen(false);
                       navigate('/pdf-converters');
                     }}
-                    className="w-full text-left flex items-start gap-3 px-3 py-2.5 rounded-md hover:bg-gray-50 transition-colors cursor-pointer"
+                    className="w-full text-left flex items-start gap-3 px-3 py-2.5 rounded-md hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                   >
-                    <span className="w-8 h-8 rounded-md bg-[#FDECEC] text-[#E5322D] flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <span className="w-8 h-8 rounded-md bg-[#FDECEC] dark:bg-red-950/60 text-[#E5322D] dark:text-red-400 flex items-center justify-center flex-shrink-0 mt-0.5">
                       <FileStack className="w-4 h-4" />
                     </span>
                     <div>
-                      <div className="text-[13.5px] font-semibold text-gray-900">
+                      <div className="text-[13.5px] font-semibold text-gray-900 dark:text-white">
                         PDF Converters
                       </div>
-                      <div className="text-[11.5px] text-gray-500">
+                      <div className="text-[11.5px] text-gray-500 dark:text-slate-400">
                         Merge and organize PDFs in browser
                       </div>
                     </div>
@@ -94,16 +95,16 @@ export function Navigation() {
                       setProductOpen(false);
                       navigate('/workspace');
                     }}
-                    className="w-full text-left flex items-start gap-3 px-3 py-2.5 rounded-md hover:bg-gray-50 transition-colors cursor-pointer"
+                    className="w-full text-left flex items-start gap-3 px-3 py-2.5 rounded-md hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                   >
-                    <span className="w-8 h-8 rounded-md bg-[#EFF6FF] text-[#1E3A8A] flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <span className="w-8 h-8 rounded-md bg-[#EFF6FF] dark:bg-blue-950/60 text-[#1E3A8A] dark:text-blue-400 flex items-center justify-center flex-shrink-0 mt-0.5">
                       <LayoutDashboard className="w-4 h-4" />
                     </span>
                     <div>
-                      <div className="text-[13.5px] font-semibold text-gray-900">
+                      <div className="text-[13.5px] font-semibold text-gray-900 dark:text-white">
                         DataLense Workspace
                       </div>
-                      <div className="text-[11.5px] text-gray-500">
+                      <div className="text-[11.5px] text-gray-500 dark:text-slate-400">
                         Connect data and build dashboards
                       </div>
                     </div>
@@ -117,18 +118,19 @@ export function Navigation() {
             <a href="#docs" className="text-sm text-gray-600 hover:text-[#1E3A8A] transition-colors">Docs</a> */}
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
             <button
               type="button"
               onClick={() => navigate('/workspace')}
-              className="text-sm text-gray-600 hover:text-[#1E3A8A] transition-colors cursor-pointer"
+              className="text-sm text-gray-600 dark:text-slate-300 hover:text-[#1E3A8A] dark:hover:text-white transition-colors cursor-pointer"
             >
               Sign In
             </button>
             <button
               type="button"
               onClick={() => navigate('/workspace')}
-              className="px-4 py-2 bg-[#3B82F6] text-white text-sm rounded hover:bg-[#1E3A8A] transition-colors cursor-pointer"
+              className="px-4 py-2 bg-[#3B82F6] text-white text-sm rounded hover:bg-[#1E3A8A] dark:hover:bg-[#2563EB] transition-colors cursor-pointer"
             >
               Get Started
             </button>

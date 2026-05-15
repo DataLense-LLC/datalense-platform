@@ -6,7 +6,7 @@ export function Hero() {
   const navigate = useNavigate();
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-white to-gray-50">
+    <section className="relative overflow-hidden bg-gradient-to-b from-white to-gray-50 dark:from-slate-950 dark:to-slate-900 transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-3 py-12 md:py-16">
         <div className="grid lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.22fr)] gap-10 lg:gap-12 items-center">
           <motion.div
@@ -19,11 +19,11 @@ export function Hero() {
               <span className="text-sm text-[#1E3A8A]">Powered by Advanced AI & ML Algorithms</span>
             </div> */}
 
-            <h1 className="text-5xl md:text-6xl lg:text-7xl text-[#1E3A8A] mb-6 leading-tight">
+            <h1 className="text-5xl md:text-6xl lg:text-7xl text-[#1E3A8A] dark:text-white mb-6 leading-tight">
               Keep it Fast, Simple, Precise
             </h1>
 
-            <p className="text-xl text-gray-600 mb-8 leading-relaxed">
+            <p className="text-xl text-gray-600 dark:text-slate-300 mb-8 leading-relaxed">
               Connect any data source—CSV, Excel, databases, documents—and get accurate,
               actionable analytics delivered to Power BI, Tableau, Jupyter, and more.
             </p>
@@ -73,7 +73,7 @@ export function Hero() {
             />
 
             {/* Elevated app window frame */}
-            <div className="relative rounded-xl border border-gray-200 bg-white shadow-[0_20px_50px_-12px_rgba(15,23,42,0.14)] overflow-hidden">
+            <div className="relative rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.14)] dark:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.65)] overflow-hidden">
               <img
                 src="/home-image.png"
                 alt="DataLense workspace showing Orders, People, and Returns relationships and data preview"
@@ -84,7 +84,7 @@ export function Hero() {
         </div>
       </div>
 
-      <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-[#3B82F6]/5 to-transparent pointer-events-none"></div>
+      <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-[#3B82F6]/5 dark:from-[#3B82F6]/10 to-transparent pointer-events-none"></div>
     </section>
   );
 }

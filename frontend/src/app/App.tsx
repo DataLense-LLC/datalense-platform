@@ -16,13 +16,13 @@ import {
 
 function LandingPage() {
   return (
-    <div className="min-h-screen bg-white flex flex-col">
+    <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col transition-colors duration-200">
       <Navigation />
       <main className="flex-1">
         <Hero />
       </main>
-      <footer className="max-w-7xl w-full mx-auto px-6 py-8 border-t border-gray-200">
-        <div className="text-center text-sm text-gray-500">
+      <footer className="max-w-7xl w-full mx-auto px-6 py-8 border-t border-gray-200 dark:border-slate-800">
+        <div className="text-center text-sm text-gray-500 dark:text-slate-400">
           <p>© 2026 DataLense. All rights reserved.</p>
         </div>
       </footer>
