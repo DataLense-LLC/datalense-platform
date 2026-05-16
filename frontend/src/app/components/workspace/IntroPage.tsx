@@ -6,8 +6,10 @@ import {
   FileText,
   Globe,
   Loader2,
+  LogOut,
   X,
 } from 'lucide-react';
+import { useAuth } from '../auth';
 import { parseExcelFile, SAMPLE_SUPERSTORE_SOURCE } from './excelParser';
 import type { DataSourceConfig } from './types';
 
@@ -17,6 +19,7 @@ interface IntroPageProps {
 
 export function IntroPage({ onSelectConnector }: IntroPageProps) {
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isParsing, setIsParsing] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -134,14 +137,34 @@ export function IntroPage({ onSelectConnector }: IntroPageProps) {
       <main className="flex-1 bg-white px-10 py-8 overflow-y-auto min-w-0 relative flex flex-col">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-[24px] font-light text-[#374151]">Start a Dashboard</h2>
-          <button
-            type="button"
-            onClick={() => navigate('/public-profile')}
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#28689E] hover:underline cursor-pointer"
-          >
-            <Globe className="w-4 h-4" />
-            <span>Saved Dashboards</span>
-          </button>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => navigate('/public-profile')}
+              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#28689E] hover:underline cursor-pointer"
+            >
+              <Globe className="w-4 h-4" />
+              <span>Saved Dashboards</span>
+            </button>
+            {user && (
+              <div className="flex items-center gap-2 pl-4 border-l border-gray-200">
+                <span className="text-[12.5px] font-medium text-gray-700 hidden sm:inline">
+                  {user.name}
+                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await logout();
+                    navigate('/');
+                  }}
+                  title="Sign out"
+                  className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         {uploadError && (

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import {
   Check,
   Database,
+  LogOut,
   Maximize2,
   Pencil,
   Plus,
@@ -10,6 +11,7 @@ import {
   Share2,
   Trash2,
 } from 'lucide-react';
+import { useAuth } from '../auth';
 import type { SavedDashboardPayload } from '../workspace/dashboard/types';
 import { DashboardThumbnail } from './DashboardThumbnail';
 import {
@@ -127,6 +129,7 @@ function DashboardCard({
 
 export function PublicProfilePage() {
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const [savedDashboards, setSavedDashboards] = useState<SavedDashboardPayload[]>([]);
   const [storageSource, setStorageSource] = useState<StorageSource>('backend');
   const [query, setQuery] = useState('');
@@ -247,6 +250,19 @@ export function PublicProfilePage() {
             <Plus className="w-4 h-4" />
             <span>New Dashboard</span>
           </button>
+          {user && (
+            <button
+              type="button"
+              onClick={async () => {
+                await logout();
+                navigate('/');
+              }}
+              title={`Sign out (${user.email})`}
+              className="p-1.5 border border-[#CBD5E1] rounded-[4px] text-[#4B5563] hover:text-[#DC2626] hover:border-[#FCA5A5] transition-colors cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </header>
 

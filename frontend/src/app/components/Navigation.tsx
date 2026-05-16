@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ChevronDown, FileStack, LayoutDashboard } from 'lucide-react';
+import { ChevronDown, FileStack, LayoutDashboard, LogOut } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
+import { useAuth } from './auth';
 
 export function Navigation() {
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const [productOpen, setProductOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
@@ -120,20 +122,42 @@ export function Navigation() {
 
           <div className="flex items-center gap-3">
             <ThemeToggle />
-            <button
-              type="button"
-              onClick={() => navigate('/workspace')}
-              className="text-sm text-gray-600 dark:text-slate-300 hover:text-[#1E3A8A] dark:hover:text-white transition-colors cursor-pointer"
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/workspace')}
-              className="px-4 py-2 bg-[#3B82F6] text-white text-sm rounded hover:bg-[#1E3A8A] dark:hover:bg-[#2563EB] transition-colors cursor-pointer"
-            >
-              Get Started
-            </button>
+            {user ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => navigate('/workspace')}
+                  className="px-3.5 py-2 bg-[#3B82F6] text-white text-sm rounded hover:bg-[#1E3A8A] dark:hover:bg-[#2563EB] transition-colors cursor-pointer"
+                >
+                  Open Dashboard
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void logout()}
+                  title={`Sign out (${user.email})`}
+                  className="p-2 rounded border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => navigate('/auth?mode=login')}
+                  className="text-sm text-gray-600 dark:text-slate-300 hover:text-[#1E3A8A] dark:hover:text-white transition-colors cursor-pointer"
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/auth?mode=signup')}
+                  className="px-4 py-2 bg-[#3B82F6] text-white text-sm rounded hover:bg-[#1E3A8A] dark:hover:bg-[#2563EB] transition-colors cursor-pointer"
+                >
+                  Get Started
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>
