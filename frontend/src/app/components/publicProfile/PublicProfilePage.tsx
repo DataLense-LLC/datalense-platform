@@ -14,6 +14,7 @@ import {
 import { useAuth } from '../auth';
 import type { SavedDashboardPayload } from '../workspace/dashboard/types';
 import { DashboardThumbnail } from './DashboardThumbnail';
+import { ExportMenu } from './ExportMenu';
 import {
   deleteDashboard,
   FEATURED_BUSINESS_DASHBOARDS,
@@ -32,6 +33,7 @@ interface DashboardCardProps {
   onView: (dashboard: SavedDashboardPayload) => void;
   onEdit: (dashboard: SavedDashboardPayload) => void;
   onShare: (dashboard: SavedDashboardPayload) => void;
+  onExported: (label: string, fileName: string) => void;
   onDelete?: (dashboard: SavedDashboardPayload) => void;
 }
 
@@ -42,6 +44,7 @@ function DashboardCard({
   onView,
   onEdit,
   onShare,
+  onExported,
   onDelete,
 }: DashboardCardProps) {
   const worksheetState = parseWorksheetState(dashboard);
@@ -50,12 +53,12 @@ function DashboardCard({
     : ('superstore' as const);
 
   return (
-    <article className="bg-white border border-[#E2E5E9] rounded-[6px] overflow-hidden shadow-[0_1px_4px_rgba(15,23,42,0.06)] hover:shadow-[0_6px_18px_rgba(15,23,42,0.1)] transition-shadow flex flex-col">
+    <article className="bg-white border border-[#E2E5E9] rounded-[6px] shadow-[0_1px_4px_rgba(15,23,42,0.06)] hover:shadow-[0_6px_18px_rgba(15,23,42,0.1)] transition-shadow flex flex-col">
       {/* Click thumbnail to open full screen */}
       <button
         type="button"
         onClick={() => onView(dashboard)}
-        className="relative aspect-[16/9] w-full overflow-hidden border-b border-[#EAECF0] bg-[#F8FAFC] group cursor-pointer block text-left"
+        className="relative aspect-[16/9] w-full overflow-hidden rounded-t-[6px] border-b border-[#EAECF0] bg-[#F8FAFC] group cursor-pointer block text-left"
       >
         <DashboardThumbnail variant={thumbnailVariant} />
         <div className="absolute inset-0 bg-[#1E3A5F]/0 group-hover:bg-[#1E3A5F]/20 transition-colors flex items-center justify-center">
@@ -109,6 +112,7 @@ function DashboardCard({
             >
               {isCopied ? <Check className="w-3.5 h-3.5 text-[#16A34A]" /> : <Share2 className="w-3.5 h-3.5" />}
             </button>
+            <ExportMenu dashboard={dashboard} onExported={onExported} />
           </div>
 
           {isSaved && onDelete && (
@@ -134,6 +138,7 @@ export function PublicProfilePage() {
   const [storageSource, setStorageSource] = useState<StorageSource>('backend');
   const [query, setQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -198,6 +203,11 @@ export function PublicProfilePage() {
     } catch {
       // clipboard permission unavailable
     }
+  };
+
+  const handleExported = (label: string, fileName: string) => {
+    setExportNotice(`Exported ${label}: ${fileName}`);
+    window.setTimeout(() => setExportNotice(null), 3500);
   };
 
   const handleDelete = async (dashboard: SavedDashboardPayload) => {
@@ -267,6 +277,12 @@ export function PublicProfilePage() {
       </header>
 
       <main className="max-w-[1280px] w-full mx-auto px-6 lg:px-10 py-8 space-y-10 flex-1">
+        {exportNotice && (
+          <div className="px-4 py-2.5 rounded-[6px] bg-[#DCFCE7] border border-[#86EFAC] text-[#166534] text-[13px] font-medium">
+            {exportNotice}
+          </div>
+        )}
+
         {/* Saved Dashboards */}
         <section>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
@@ -313,6 +329,7 @@ export function PublicProfilePage() {
                   onView={handleViewFullScreen}
                   onEdit={handleEditDashboard}
                   onShare={handleShare}
+                  onExported={handleExported}
                   onDelete={handleDelete}
                 />
               ))}
@@ -332,6 +349,7 @@ export function PublicProfilePage() {
               onView={handleViewFullScreen}
               onEdit={handleEditDashboard}
               onShare={handleShare}
+              onExported={handleExported}
             />
           </div>
         </section>

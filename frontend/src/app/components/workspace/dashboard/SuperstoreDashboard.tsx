@@ -39,6 +39,7 @@ interface SuperstoreDashboardProps {
   saveStatus?: string | null;
   isSaving?: boolean;
   onEditDashboard?: () => void;
+  footerActions?: React.ReactNode;
 }
 
 export const SuperstoreDashboard = forwardRef<
@@ -54,6 +55,7 @@ export const SuperstoreDashboard = forwardRef<
   saveStatus,
   isSaving = false,
   onEditDashboard,
+  footerActions,
 }, ref) {
   const normalizedRows = useMemo(
     () => normalizeOrdersData(dataSource),
@@ -408,6 +410,7 @@ export const SuperstoreDashboard = forwardRef<
         </div>
 
         <div className="flex items-center gap-2 flex-shrink-0">
+          {footerActions}
           {initialDashboard?.id && (
             <button
               type="button"

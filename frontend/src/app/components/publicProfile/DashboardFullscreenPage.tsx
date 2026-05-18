@@ -17,6 +17,7 @@ import {
   type WorksheetViewHandle,
 } from '../workspace/WorksheetView';
 import type { SavedDashboardPayload } from '../workspace/dashboard/types';
+import { ExportMenu } from './ExportMenu';
 import {
   getDashboard,
   incrementViews,
@@ -263,6 +264,14 @@ export function DashboardFullscreenPage() {
             )}
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
+            <ExportMenu
+              dashboard={dashboard}
+              variant="bar"
+              onExported={(label) => {
+                setSaveStatus(`Exported ${label}`);
+                window.setTimeout(() => setSaveStatus(null), 3000);
+              }}
+            />
             <button
               type="button"
               onClick={handleCopyShareLink}
@@ -311,6 +320,16 @@ export function DashboardFullscreenPage() {
       onSaveToProfile={handleSave}
       isSaving={isSaving}
       saveStatus={saveStatus}
+      footerActions={
+        <ExportMenu
+          dashboard={dashboard}
+          variant="bar"
+          onExported={(label) => {
+            setSaveStatus(`Exported ${label}`);
+            window.setTimeout(() => setSaveStatus(null), 3000);
+          }}
+        />
+      }
     />
   );
 }

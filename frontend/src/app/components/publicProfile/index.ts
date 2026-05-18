@@ -1,6 +1,14 @@
 export { PublicProfilePage } from './PublicProfilePage';
 export { DashboardFullscreenPage } from './DashboardFullscreenPage';
 export { DashboardThumbnail } from './DashboardThumbnail';
+export { ExportMenu } from './ExportMenu';
+export {
+  exportDashboard,
+  exportToJupyter,
+  exportToPowerBi,
+  exportToTableau,
+} from './dashboardExporters';
+export type { ExportFormat } from './dashboardExporters';
 export {
   ALL_FEATURED_DASHBOARDS,
   createDashboard,
