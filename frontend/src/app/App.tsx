@@ -16,7 +16,6 @@ import {
 import {
   AuthProvider,
   DashboardAuthPage,
-  RequireDashboardAuth,
 } from './components/auth';
 
 function LandingPage() {
@@ -42,38 +41,10 @@ export default function App() {
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/auth" element={<DashboardAuthPage />} />
-          <Route
-            path="/workspace"
-            element={
-              <RequireDashboardAuth>
-                <IntroPage />
-              </RequireDashboardAuth>
-            }
-          />
-          <Route
-            path="/workspace/home"
-            element={
-              <RequireDashboardAuth>
-                <HomePage />
-              </RequireDashboardAuth>
-            }
-          />
-          <Route
-            path="/public-profile"
-            element={
-              <RequireDashboardAuth>
-                <PublicProfilePage />
-              </RequireDashboardAuth>
-            }
-          />
-          <Route
-            path="/public-profile/:id"
-            element={
-              <RequireDashboardAuth>
-                <DashboardFullscreenPage />
-              </RequireDashboardAuth>
-            }
-          />
+          <Route path="/workspace" element={<IntroPage />} />
+          <Route path="/workspace/home" element={<HomePage />} />
+          <Route path="/public-profile" element={<PublicProfilePage />} />
+          <Route path="/public-profile/:id" element={<DashboardFullscreenPage />} />
           {/* PDF Converters stay public — no login required */}
           <Route path="/pdf-converters" element={<PdfConvertersHome />} />
           <Route path="/pdf-converters/merge" element={<MergePdfPage />} />

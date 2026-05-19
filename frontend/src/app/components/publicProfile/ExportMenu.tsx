@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BarChart3, ChevronDown, Code2, Download, FileBarChart } from 'lucide-react';
 import type { SavedDashboardPayload } from '../workspace/dashboard/types';
 import { exportDashboard, type ExportFormat } from './dashboardExporters';
+import { useAuth } from '../auth';
 
 interface ExportMenuProps {
   dashboard: SavedDashboardPayload;
@@ -50,6 +51,7 @@ export function ExportMenu({
 }: ExportMenuProps) {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const { requireAuth } = useAuth();
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -68,10 +70,12 @@ export function ExportMenu({
     };
   }, []);
 
-  const handleSelect = async (format: ExportFormat, label: string) => {
+  const handleSelect = (format: ExportFormat, label: string) => {
     setOpen(false);
-    const fileName = await exportDashboard(dashboard, format);
-    onExported?.(label, fileName);
+    requireAuth(`Sign in or create an account to download ${label} exports.`, async () => {
+      const fileName = await exportDashboard(dashboard, format);
+      onExported?.(label, fileName);
+    });
   };
 
   return (

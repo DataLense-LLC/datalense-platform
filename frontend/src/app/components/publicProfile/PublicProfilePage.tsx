@@ -260,7 +260,7 @@ export function PublicProfilePage() {
             <Plus className="w-4 h-4" />
             <span>New Dashboard</span>
           </button>
-          {user && (
+          {user ? (
             <button
               type="button"
               onClick={async () => {
@@ -271,6 +271,16 @@ export function PublicProfilePage() {
               className="p-1.5 border border-[#CBD5E1] rounded-[4px] text-[#4B5563] hover:text-[#DC2626] hover:border-[#FCA5A5] transition-colors cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() =>
+                navigate('/auth?mode=login', { state: { from: { pathname: '/public-profile' } } })
+              }
+              className="px-3 py-1.5 border border-[#CBD5E1] rounded-[4px] text-[12.5px] font-medium text-[#2D5E7D] hover:bg-[#F3F4F6] transition-colors cursor-pointer"
+            >
+              Sign In
             </button>
           )}
         </div>

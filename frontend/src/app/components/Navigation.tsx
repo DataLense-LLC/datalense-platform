@@ -151,7 +151,7 @@ export function Navigation() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => navigate('/auth?mode=signup')}
+                  onClick={() => navigate('/workspace')}
                   className="px-4 py-2 bg-[#3B82F6] text-white text-sm rounded hover:bg-[#1E3A8A] dark:hover:bg-[#2563EB] transition-colors cursor-pointer"
                 >
                   Get Started

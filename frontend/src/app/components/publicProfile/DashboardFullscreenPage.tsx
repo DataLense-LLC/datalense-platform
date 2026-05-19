@@ -18,6 +18,7 @@ import {
 } from '../workspace/WorksheetView';
 import type { SavedDashboardPayload } from '../workspace/dashboard/types';
 import { ExportMenu } from './ExportMenu';
+import { useAuth } from '../auth';
 import {
   getDashboard,
   incrementViews,
@@ -31,6 +32,7 @@ export function DashboardFullscreenPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
+  const { requireAuth } = useAuth();
   const worksheetRef = useRef<WorksheetViewHandle | null>(null);
   const stateDashboard = (
     location.state as { dashboard?: SavedDashboardPayload } | null
@@ -103,27 +105,29 @@ export function DashboardFullscreenPage() {
     });
   };
 
-  const handleSave = async (payload: SavedDashboardPayload) => {
+  const handleSave = (payload: SavedDashboardPayload) => {
     if (!dashboard?.id) return;
-    setIsSaving(true);
-    setSaveStatus(null);
-    try {
-      const result = await updateDashboard(dashboard.id, payload);
-      setDashboard(result.dashboard);
-      setSaveStatus(
-        result.source === 'backend'
-          ? 'Saved to PostgreSQL'
-          : 'Saved locally (backend offline)'
-      );
-      if (result.dashboard.id && result.dashboard.id !== id) {
-        navigate(`/public-profile/${encodeURIComponent(result.dashboard.id)}`, {
-          replace: true,
-          state: { dashboard: result.dashboard },
-        });
+    requireAuth('Sign in or create an account to save changes.', async () => {
+      setIsSaving(true);
+      setSaveStatus(null);
+      try {
+        const result = await updateDashboard(dashboard.id!, payload);
+        setDashboard(result.dashboard);
+        setSaveStatus(
+          result.source === 'backend'
+            ? 'Saved to PostgreSQL'
+            : 'Saved locally (backend offline)'
+        );
+        if (result.dashboard.id && result.dashboard.id !== id) {
+          navigate(`/public-profile/${encodeURIComponent(result.dashboard.id)}`, {
+            replace: true,
+            state: { dashboard: result.dashboard },
+          });
+        }
+      } finally {
+        setIsSaving(false);
       }
-    } finally {
-      setIsSaving(false);
-    }
+    });
   };
 
   const handleSaveWorksheet = () => {

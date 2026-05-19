@@ -146,7 +146,7 @@ export function IntroPage({ onSelectConnector }: IntroPageProps) {
               <Globe className="w-4 h-4" />
               <span>Saved Dashboards</span>
             </button>
-            {user && (
+            {user ? (
               <div className="flex items-center gap-2 pl-4 border-l border-gray-200">
                 <span className="text-[12.5px] font-medium text-gray-700 hidden sm:inline">
                   {user.name}
@@ -163,6 +163,14 @@ export function IntroPage({ onSelectConnector }: IntroPageProps) {
                   <LogOut className="w-4 h-4" />
                 </button>
               </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigate('/auth?mode=login', { state: { from: { pathname: '/workspace' } } })}
+                className="px-3 py-1 text-[12.5px] font-medium text-[#28689E] border border-[#28689E]/40 hover:bg-[#EFF6FF] rounded-[4px] transition-colors cursor-pointer"
+              >
+                Sign In
+              </button>
             )}
           </div>
         </div>

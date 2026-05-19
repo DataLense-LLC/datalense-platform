@@ -38,6 +38,7 @@ import {
   serializeDatasetSnapshot,
   updateDashboard,
 } from '../publicProfile/dashboardApi';
+import { useAuth } from '../auth';
 import {
   inferRelationship,
   inferRelationships,
@@ -67,6 +68,7 @@ interface HomePageProps {
 export function HomePage({ dataSource: propDataSource }: HomePageProps) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { user, requireAuth } = useAuth();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const dashboardRef = useRef<SuperstoreDashboardHandle | null>(null);
   const worksheetRef = useRef<WorksheetViewHandle | null>(null);
@@ -299,24 +301,36 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
     setActiveTabId(id);
   };
 
-  const handleSaveDashboard = async (payload: SavedDashboardPayload) => {
+  const handleSaveDashboard = (payload: SavedDashboardPayload) => {
     if (isSavingDashboard) return;
-    setIsSavingDashboard(true);
-    setDashboardSaveStatus(null);
-    try {
-      const targetId = payload.id ?? editingDashboard?.id;
-      const result = targetId
-        ? await updateDashboard(targetId, payload)
-        : await createDashboard(payload);
-      setEditingDashboard(result.dashboard);
-      setDashboardSaveStatus(
-        result.source === 'backend'
-          ? 'Saved to PostgreSQL'
-          : 'Saved locally (backend offline)'
-      );
-    } finally {
-      setIsSavingDashboard(false);
-    }
+    requireAuth(
+      'Sign in or create an account to save this project to Saved Dashboards.',
+      async (authedUser) => {
+        setIsSavingDashboard(true);
+        setDashboardSaveStatus(null);
+        try {
+          const payloadWithAuthor: SavedDashboardPayload = {
+            ...payload,
+            author:
+              payload.author && payload.author !== 'DataLense User'
+                ? payload.author
+                : authedUser.name,
+          };
+          const targetId = payloadWithAuthor.id ?? editingDashboard?.id;
+          const result = targetId
+            ? await updateDashboard(targetId, payloadWithAuthor)
+            : await createDashboard(payloadWithAuthor);
+          setEditingDashboard(result.dashboard);
+          setDashboardSaveStatus(
+            result.source === 'backend'
+              ? 'Saved to PostgreSQL'
+              : 'Saved locally (backend offline)'
+          );
+        } finally {
+          setIsSavingDashboard(false);
+        }
+      }
+    );
   };
 
   const triggerSaveCurrentDashboard = () => {
@@ -362,7 +376,7 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
         editingDashboard && parseWorksheetState(editingDashboard)
           ? editingDashboard.title
           : projectTitle,
-      author: editingDashboard?.author ?? 'DataLense User',
+      author: editingDashboard?.author ?? user?.name ?? 'DataLense User',
       description: `Saved worksheet (${wsState.chartKind}) from ${activeSource.name}.`,
       dataSourceName: activeSource.name,
       category: 'Worksheet',
