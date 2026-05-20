@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import { useNavigate } from 'react-router';
 import {
   Check,
@@ -294,7 +295,11 @@ export function PublicProfilePage() {
         )}
 
         {/* Saved Dashboards */}
-        <section>
+        <motion.section
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
             <h1 className="text-[20px] font-bold text-[#111827] tracking-tight">
               Saved Dashboards
@@ -345,10 +350,14 @@ export function PublicProfilePage() {
               ))}
             </div>
           )}
-        </section>
+        </motion.section>
 
         {/* Starter Template */}
-        <section>
+        <motion.section
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.12 }}
+        >
           <h2 className="text-[16px] font-semibold text-[#111827] mb-4">
             Starter Template
           </h2>
@@ -362,7 +371,7 @@ export function PublicProfilePage() {
               onExported={handleExported}
             />
           </div>
-        </section>
+        </motion.section>
       </main>
     </div>
   );

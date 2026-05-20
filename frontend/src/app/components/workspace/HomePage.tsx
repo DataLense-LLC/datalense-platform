@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import { useLocation, useNavigate } from 'react-router';
 import {
   ArrowLeft,
@@ -720,7 +721,12 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
           {activeTab.kind === 'data-source' ? (
             <>
               {/* Source Title & Filters Header */}
-              <div className="px-6 pt-4 pb-2 flex items-start justify-between gap-4 flex-shrink-0">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6 }}
+                className="px-6 pt-4 pb-2 flex items-start justify-between gap-4 flex-shrink-0"
+              >
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="flex items-center gap-0.5 text-[#7A8189] flex-shrink-0">
                     <Database className="w-4 h-4" />
@@ -730,7 +736,7 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
                     {canvasHeading}
                   </h1>
                 </div>
-              </div>
+              </motion.div>
 
               {/* Upper Data Model Canvas */}
               <div
@@ -748,7 +754,12 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
                 }`}
               >
                 {droppedTables.length === 0 || !rootTable ? (
-                  <div className="flex flex-col items-center text-center">
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.6, delay: 0.08 }}
+                    className="flex flex-col items-center text-center"
+                  >
                     <DataModelIllustration />
                     <p className="text-[18px] font-normal text-[#4B5563] mt-5">
                       Drag tables here to create a data model
@@ -756,7 +767,7 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
                     <p className="text-[13px] text-[#9CA3AF] mt-2">
                       Drag or double-click any sheet from the left panel to assemble and connect tables
                     </p>
-                  </div>
+                  </motion.div>
                 ) : (
                   <div className="w-full flex items-start justify-between gap-4">
                     <div

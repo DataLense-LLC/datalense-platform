@@ -1,4 +1,5 @@
 import { forwardRef, useImperativeHandle, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import { Check, ChevronDown, Maximize2, Minimize2, Save, Share2 } from 'lucide-react';
 import type { DataSourceConfig } from '../types';
 import { AnnotationsTab } from './AnnotationsTab';
@@ -372,30 +373,38 @@ export const SuperstoreDashboard = forwardRef<
       )}
 
       {/* Active Tab Body */}
-      {activeTab === 'DESCRIPTIVE' && (
-        <DescriptiveTab
-          allCurrentRows={allCurrentRows}
-          regionCurrentRows={regionCurrentRows}
-          regionPriorRows={regionPriorRows}
-          selectedRegion={filters.region}
-          granularity={filters.granularity}
-          onSelectRegion={(region) => updateFilters({ region })}
-        />
-      )}
+      <motion.div
+        key={activeTab}
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6 }}
+        className="flex-1 flex flex-col min-h-0"
+      >
+        {activeTab === 'DESCRIPTIVE' && (
+          <DescriptiveTab
+            allCurrentRows={allCurrentRows}
+            regionCurrentRows={regionCurrentRows}
+            regionPriorRows={regionPriorRows}
+            selectedRegion={filters.region}
+            granularity={filters.granularity}
+            onSelectRegion={(region) => updateFilters({ region })}
+          />
+        )}
 
-      {activeTab === 'PRESCRIPTIVE' && (
-        <PrescriptiveTab
-          regionCurrentRows={regionCurrentRows}
-          regionPriorRows={regionPriorRows}
-          filters={filters}
-          insights={insights}
-          onChangeFilters={updateFilters}
-        />
-      )}
+        {activeTab === 'PRESCRIPTIVE' && (
+          <PrescriptiveTab
+            regionCurrentRows={regionCurrentRows}
+            regionPriorRows={regionPriorRows}
+            filters={filters}
+            insights={insights}
+            onChangeFilters={updateFilters}
+          />
+        )}
 
-      {activeTab === 'ANNOTATIONS' && (
-        <AnnotationsTab insights={insights} onChange={setInsights} />
-      )}
+        {activeTab === 'ANNOTATIONS' && (
+          <AnnotationsTab insights={insights} onChange={setInsights} />
+        )}
+      </motion.div>
 
       {/* Bottom Attribution Bar */}
       <footer className="h-[44px] bg-[#2D5E7D] text-white px-5 flex items-center justify-between gap-4 flex-shrink-0 text-[12.5px]">

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import { useNavigate } from 'react-router';
 import {
   Database,
@@ -135,7 +136,12 @@ export function IntroPage({ onSelectConnector }: IntroPageProps) {
 
       {/* Main Open Area */}
       <main className="flex-1 bg-white px-10 py-8 overflow-y-auto min-w-0 relative flex flex-col">
-        <div className="flex items-center justify-between gap-4">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="flex items-center justify-between gap-4"
+        >
           <h2 className="text-[24px] font-light text-[#374151]">Start a Dashboard</h2>
           <div className="flex items-center gap-4">
             <button
@@ -173,7 +179,7 @@ export function IntroPage({ onSelectConnector }: IntroPageProps) {
               </button>
             )}
           </div>
-        </div>
+        </motion.div>
 
         {uploadError && (
           <div className="mt-6 flex items-start justify-between gap-3 px-4 py-3 bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-[13px] rounded-[4px] max-w-[680px]">
@@ -190,8 +196,11 @@ export function IntroPage({ onSelectConnector }: IntroPageProps) {
         )}
 
         <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-5 max-w-[820px]">
-          <button
+          <motion.button
             type="button"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.08 }}
             onClick={() => handleUploadClick('.xlsx,.xls,.xlsm,.xlsb,.csv')}
             className="text-left p-6 border border-[#D8E0E8] rounded-[6px] hover:border-[#2D5E7D] hover:bg-[#F7FAFC] transition-colors cursor-pointer"
           >
@@ -202,10 +211,13 @@ export function IntroPage({ onSelectConnector }: IntroPageProps) {
             <p className="text-[12.5px] text-[#6B7280] mt-1">
               Open an `.xlsx` or `.xls` workbook and load its tables directly.
             </p>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.16 }}
             onClick={() => handleUploadClick('.csv,.txt,.tsv')}
             className="text-left p-6 border border-[#D8E0E8] rounded-[6px] hover:border-[#2D5E7D] hover:bg-[#F7FAFC] transition-colors cursor-pointer"
           >
@@ -216,10 +228,13 @@ export function IntroPage({ onSelectConnector }: IntroPageProps) {
             <p className="text-[12.5px] text-[#6B7280] mt-1">
               Connect a CSV file to explore and cross-filter instantly.
             </p>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.24 }}
             onClick={() => navigateWithSource(SAMPLE_SUPERSTORE_SOURCE)}
             className="text-left p-6 border border-[#D8E0E8] rounded-[6px] hover:border-[#2D5E7D] hover:bg-[#F7FAFC] transition-colors cursor-pointer"
           >
@@ -230,7 +245,7 @@ export function IntroPage({ onSelectConnector }: IntroPageProps) {
             <p className="text-[12.5px] text-[#6B7280] mt-1">
               Jump straight in with Sample Superstore data.
             </p>
-          </button>
+          </motion.button>
         </div>
 
         {isParsing && (

@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   Calendar,
   ChevronDown,
@@ -1289,7 +1290,12 @@ function WorksheetView({
 
         {/* Chart Canvas */}
         <div className="flex-1 p-2 overflow-auto min-h-0 bg-[#F7F7F7] flex flex-col gap-2">
-          <div className="bg-white border border-[#E2E4E7] flex-1 min-h-[260px] px-4 pt-2 pb-6 relative overflow-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="bg-white border border-[#E2E4E7] flex-1 min-h-[260px] px-4 pt-2 pb-6 relative overflow-auto"
+          >
             <div className="flex items-center justify-between gap-3 pb-2 border-b border-[#ECEEF1] mb-2">
               <h2 className="text-[20px] font-light text-[#4B5563] leading-tight">
                 {sheetLabel}
@@ -1332,7 +1338,7 @@ function WorksheetView({
                 </div>
               </div>
             )}
-          </div>
+          </motion.div>
 
           {/* Drill-down Underlying Rows Drawer (shown when a mark/slice is clicked) */}
           {selectedSlice && showRowsDrawer && (
