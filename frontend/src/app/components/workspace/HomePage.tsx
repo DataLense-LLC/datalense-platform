@@ -28,12 +28,16 @@ import {
   type WorksheetViewHandle,
 } from './WorksheetView';
 import {
+  DashboardBuilder,
   SuperstoreDashboard,
+  type ComposedDashboardState,
+  type DashboardSizePreset,
   type SavedDashboardPayload,
   type SuperstoreDashboardHandle,
 } from './dashboard';
 import {
   createDashboard,
+  parseComposedDashboardState,
   parseWorksheetState,
   reconstructDataSource,
   serializeDatasetSnapshot,
@@ -56,6 +60,7 @@ import type {
 const INITIAL_TABS: WorkspaceTab[] = [
   { id: 'data-source', label: 'Data Source', kind: 'data-source' },
   { id: 'sheet-1', label: 'Sheet 1', kind: 'sheet' },
+  { id: 'dashboard-1', label: 'Dashboard 1', kind: 'dashboard' },
 ];
 
 const NODE_HEIGHT = 36;
@@ -81,9 +86,14 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
   } | null;
   const stateEditDashboard = locationState?.editDashboard ?? null;
   const initialWorksheetState = parseWorksheetState(stateEditDashboard);
+  const initialComposedState = parseComposedDashboardState(stateEditDashboard);
+  const isLegacySuperstoreEdit = Boolean(
+    stateEditDashboard && !initialWorksheetState && !initialComposedState
+  );
   const shouldOpenDashboard = Boolean(
     locationState?.openDashboardTab ||
-      (stateEditDashboard && !initialWorksheetState)
+      initialComposedState ||
+      isLegacySuperstoreEdit
   );
   const stateDataSource =
     locationState?.dataSource ??
@@ -94,11 +104,13 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
         )
       : undefined);
   const initialSource = propDataSource ?? stateDataSource ?? SAMPLE_SUPERSTORE_SOURCE;
+  const restoredTableIds =
+    initialWorksheetState?.droppedTableIds ??
+    initialComposedState?.droppedTableIds ??
+    [];
   const restoredTables =
-    initialWorksheetState && initialWorksheetState.droppedTableIds.length > 0
-      ? initialSource.sheets.filter((s) =>
-          initialWorksheetState.droppedTableIds.includes(s.id)
-        )
+    restoredTableIds.length > 0
+      ? initialSource.sheets.filter((s) => restoredTableIds.includes(s.id))
       : [];
   const initialDropped = restoredTables;
   const initialRels =
@@ -106,12 +118,25 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
   const initialDashboardTab: WorkspaceTab | null = shouldOpenDashboard
     ? {
         id: 'dashboard-1',
-        label: 'Dashboard 1',
+        label: initialComposedState?.dashboardLabel || 'Dashboard 1',
         kind: 'dashboard',
       }
     : null;
-  const initialTabsList = initialDashboardTab
-    ? [...INITIAL_TABS, initialDashboardTab]
+  const initialComposedSheetTabs: WorkspaceTab[] = initialComposedState
+    ? Object.keys(initialComposedState.sheets).map((sheetId) => ({
+        id: sheetId,
+        label: initialComposedState.sheets[sheetId]?.sheetLabel || sheetId,
+        kind: 'sheet' as const,
+      }))
+    : [];
+  const initialTabsList = initialComposedState
+    ? [
+        { id: 'data-source', label: 'Data Source', kind: 'data-source' as const },
+        ...(initialComposedSheetTabs.length > 0
+          ? initialComposedSheetTabs
+          : [{ id: 'sheet-1', label: 'Sheet 1', kind: 'sheet' as const }]),
+        initialDashboardTab!,
+      ]
     : initialWorksheetState
       ? [
           { id: 'data-source', label: 'Data Source', kind: 'data-source' as const },
@@ -120,8 +145,16 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
             label: initialWorksheetState.sheetLabel || 'Sheet 1',
             kind: 'sheet' as const,
           },
+          { id: 'dashboard-1', label: 'Dashboard 1', kind: 'dashboard' as const },
         ]
       : INITIAL_TABS;
+
+  const initialSheetStatesMap: Record<string, WorksheetProjectState> =
+    initialComposedState
+      ? { ...initialComposedState.sheets }
+      : initialWorksheetState
+        ? { 'sheet-1': initialWorksheetState }
+        : {};
 
   const [activeSource, setActiveSource] = useState<DataSourceConfig>(initialSource);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -148,6 +181,21 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
   );
   const [savedWorksheetState, setSavedWorksheetState] =
     useState<WorksheetProjectState | null>(initialWorksheetState);
+  const [sheetStates, setSheetStates] = useState<Record<string, WorksheetProjectState>>(
+    initialSheetStatesMap
+  );
+  const [placedSheetIds, setPlacedSheetIds] = useState<string[]>(
+    initialComposedState?.placedSheetIds ?? []
+  );
+  const [dashboardTitle, setDashboardTitle] = useState<string>(
+    initialComposedState?.title ?? 'Dashboard 1'
+  );
+  const [dashboardShowTitle, setDashboardShowTitle] = useState<boolean>(
+    initialComposedState?.showTitle ?? true
+  );
+  const [dashboardSizePreset, setDashboardSizePreset] = useState<DashboardSizePreset>(
+    initialComposedState?.sizePreset ?? 'auto'
+  );
   const [dashboardFullScreen, setDashboardFullScreen] = useState(false);
   const [isSavingDashboard, setIsSavingDashboard] = useState(false);
   const [dashboardSaveStatus, setDashboardSaveStatus] = useState<string | null>(null);
@@ -187,6 +235,8 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
     setSelectedRelationshipId(null);
     setEditingDashboard(null);
     setSavedWorksheetState(null);
+    setSheetStates({});
+    setPlacedSheetIds([]);
     setActiveTabId('data-source');
   };
 
@@ -336,14 +386,77 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
 
   const triggerSaveCurrentDashboard = () => {
     if (isSavingDashboard) return;
-    if (activeTab.kind === 'dashboard' && dashboardRef.current) {
+
+    // Save legacy Superstore Starter Template if editing one
+    if (activeTab.kind === 'dashboard' && isLegacySuperstoreEdit && dashboardRef.current) {
       dashboardRef.current.save();
+      return;
+    }
+
+    // Save Composed Multi-Sheet Dashboard (includes EVERY sheet visual!)
+    if (activeTab.kind === 'dashboard') {
+      const sheetTabs = tabs.filter((t) => t.kind === 'sheet');
+      const allSheetsMap: Record<string, WorksheetProjectState> = {};
+      for (const tab of sheetTabs) {
+        if (sheetStates[tab.id]) {
+          allSheetsMap[tab.id] = {
+            ...sheetStates[tab.id],
+            sheetLabel: tab.label,
+            droppedTableIds: droppedTables.map((t) => t.id),
+          };
+        }
+      }
+
+      const composedState: ComposedDashboardState = {
+        kind: 'composed-dashboard',
+        dashboardLabel: activeTab.label,
+        title: dashboardTitle.trim() || activeTab.label,
+        showTitle: dashboardShowTitle,
+        sizePreset: dashboardSizePreset,
+        placedSheetIds,
+        sheets: allSheetsMap,
+        droppedTableIds: droppedTables.map((t) => t.id),
+      };
+
+      const configJson = JSON.stringify(composedState);
+      const datasetJson = serializeDatasetSnapshot(activeSource, droppedTables);
+      const existingComposed =
+        editingDashboard && parseComposedDashboardState(editingDashboard);
+
+      const composedPayload: SavedDashboardPayload = {
+        id: existingComposed ? editingDashboard!.id : undefined,
+        title: composedState.title,
+        author: editingDashboard?.author ?? user?.name ?? 'DataLense User',
+        description: `Dashboard with ${placedSheetIds.length} linked ${
+          placedSheetIds.length === 1 ? 'sheet' : 'sheets'
+        } from ${activeSource.name}.`,
+        dataSourceName: activeSource.name,
+        category: 'Composed Dashboard',
+        defaultTab: 'DESCRIPTIVE',
+        visualConfigJson: configJson,
+        insightsJson: '[]',
+        datasetJson,
+        visuals: placedSheetIds.map((sheetId, idx) => {
+          const sheetObj = allSheetsMap[sheetId];
+          return {
+            visualKey: sheetId,
+            title: sheetObj?.sheetLabel ?? sheetId,
+            visualType: sheetObj?.chartKind ?? 'horizontal-bars',
+            tabName: 'DESCRIPTIVE',
+            configJson: JSON.stringify(sheetObj ?? {}),
+            sortOrder: idx,
+          };
+        }),
+      };
+
+      handleSaveDashboard(composedPayload);
       return;
     }
 
     const activeSheetLabel = activeTab.kind === 'sheet' ? activeTab.label : 'Sheet 1';
     const wsState: WorksheetProjectState =
       worksheetRef.current?.getProjectState() ??
+      (activeTab.kind === 'sheet' ? sheetStates[activeTab.id] : undefined) ??
       savedWorksheetState ?? {
         kind: 'worksheet',
         sheetLabel: activeSheetLabel,
@@ -575,30 +688,49 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
 
       {/* Main Split Workspace */}
       {activeTab.kind === 'dashboard' ? (
-        <SuperstoreDashboard
-          ref={dashboardRef}
-          key={editingDashboard?.id ?? 'new-dashboard'}
-          dataSource={activeSource}
-          initialDashboard={editingDashboard}
-          isFullScreen={dashboardFullScreen}
-          onEnterFullScreen={() => {
-            if (editingDashboard?.id) {
-              navigate(`/public-profile/${encodeURIComponent(editingDashboard.id)}`, {
-                state: { dashboard: editingDashboard },
-              });
-            } else {
-              setDashboardFullScreen(true);
-            }
-          }}
-          onExitFullScreen={() => setDashboardFullScreen(false)}
-          onSaveToProfile={handleSaveDashboard}
-          isSaving={isSavingDashboard}
-          saveStatus={dashboardSaveStatus}
-        />
+        isLegacySuperstoreEdit ? (
+          <SuperstoreDashboard
+            ref={dashboardRef}
+            key={editingDashboard?.id ?? 'new-dashboard'}
+            dataSource={activeSource}
+            initialDashboard={editingDashboard}
+            isFullScreen={dashboardFullScreen}
+            onEnterFullScreen={() => {
+              if (editingDashboard?.id) {
+                navigate(`/public-profile/${encodeURIComponent(editingDashboard.id)}`, {
+                  state: { dashboard: editingDashboard },
+                });
+              } else {
+                setDashboardFullScreen(true);
+              }
+            }}
+            onExitFullScreen={() => setDashboardFullScreen(false)}
+            onSaveToProfile={handleSaveDashboard}
+            isSaving={isSavingDashboard}
+            saveStatus={dashboardSaveStatus}
+          />
+        ) : (
+          <DashboardBuilder
+            dashboardLabel={activeTab.label}
+            dataSource={activeSource}
+            droppedTables={droppedTables}
+            availableSheetTabs={tabs.filter((t) => t.kind === 'sheet')}
+            sheetStates={sheetStates}
+            placedSheetIds={placedSheetIds}
+            title={dashboardTitle}
+            showTitle={dashboardShowTitle}
+            sizePreset={dashboardSizePreset}
+            onChangeTitle={setDashboardTitle}
+            onChangeShowTitle={setDashboardShowTitle}
+            onChangeSizePreset={setDashboardSizePreset}
+            onChangePlacedSheetIds={setPlacedSheetIds}
+            onOpenSheetTab={(sheetId) => setActiveTabId(sheetId)}
+          />
+        )
       ) : activeTab.kind !== 'data-source' ? (
         <WorksheetView
           ref={worksheetRef}
-          key={editingDashboard?.id ?? activeTab.id}
+          key={`${editingDashboard?.id ?? 'ws'}-${activeTab.id}`}
           sheetLabel={activeTab.label}
           activeSource={activeSource}
           droppedTables={droppedTables}
@@ -607,10 +739,14 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
           swapCounter={swapCounter}
           clearCounter={clearCounter}
           initialState={
-            savedWorksheetState && activeTab.id === 'sheet-1'
+            sheetStates[activeTab.id] ??
+            (savedWorksheetState && activeTab.id === 'sheet-1'
               ? savedWorksheetState
-              : null
+              : null)
           }
+          onStateChange={(nextState) => {
+            setSheetStates((prev) => ({ ...prev, [activeTab.id]: nextState }));
+          }}
           onStatusChange={setWorksheetStatus}
         />
       ) : (

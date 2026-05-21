@@ -11,7 +11,7 @@ import {
   SortAsc,
   SortDesc,
 } from 'lucide-react';
-import { SuperstoreDashboard } from '../workspace/dashboard';
+import { DashboardBuilder, SuperstoreDashboard } from '../workspace/dashboard';
 import {
   WorksheetView,
   type WorksheetViewHandle,
@@ -22,6 +22,7 @@ import { useAuth } from '../auth';
 import {
   getDashboard,
   incrementViews,
+  parseComposedDashboardState,
   parseWorksheetState,
   reconstructDataSource,
   serializeDatasetSnapshot,
@@ -83,16 +84,18 @@ export function DashboardFullscreenPage() {
   );
 
   const worksheetState = useMemo(() => parseWorksheetState(dashboard), [dashboard]);
+  const composedState = useMemo(
+    () => parseComposedDashboardState(dashboard),
+    [dashboard]
+  );
 
   const restoredTables = useMemo(() => {
-    if (!worksheetState || worksheetState.droppedTableIds.length === 0) {
-      return dataSource.sheets;
-    }
-    const matched = dataSource.sheets.filter((s) =>
-      worksheetState.droppedTableIds.includes(s.id)
-    );
+    const ids =
+      worksheetState?.droppedTableIds ?? composedState?.droppedTableIds ?? [];
+    if (ids.length === 0) return dataSource.sheets;
+    const matched = dataSource.sheets.filter((s) => ids.includes(s.id));
     return matched.length > 0 ? matched : dataSource.sheets;
-  }, [dataSource.sheets, worksheetState]);
+  }, [composedState, dataSource.sheets, worksheetState]);
 
   const handleEdit = () => {
     if (!dashboard) return;
@@ -191,6 +194,51 @@ export function DashboardFullscreenPage() {
           <span>Back to Saved Dashboards</span>
         </button>
       </div>
+    );
+  }
+
+  // Render saved Composed Multi-Sheet Dashboard directly
+  if (composedState) {
+    const sheetTabs = Object.keys(composedState.sheets).map((sheetId) => ({
+      id: sheetId,
+      label: composedState.sheets[sheetId]?.sheetLabel || sheetId,
+      kind: 'sheet' as const,
+    }));
+
+    return (
+      <DashboardBuilder
+        dashboardLabel={composedState.dashboardLabel}
+        dataSource={dataSource}
+        droppedTables={restoredTables}
+        availableSheetTabs={sheetTabs}
+        sheetStates={composedState.sheets}
+        placedSheetIds={composedState.placedSheetIds}
+        title={composedState.title || dashboard.title}
+        showTitle={composedState.showTitle}
+        sizePreset={composedState.sizePreset}
+        isFullScreen
+        isSaving={isSaving}
+        saveStatus={saveStatus}
+        onEditDashboard={handleEdit}
+        onExitFullScreen={() => navigate('/public-profile')}
+        onSave={() => {
+          const datasetJson = serializeDatasetSnapshot(dataSource, restoredTables);
+          void handleSave({
+            ...dashboard,
+            datasetJson,
+          });
+        }}
+        footerActions={
+          <ExportMenu
+            dashboard={dashboard}
+            variant="bar"
+            onExported={(label) => {
+              setSaveStatus(`Exported ${label}`);
+              window.setTimeout(() => setSaveStatus(null), 3000);
+            }}
+          />
+        }
+      />
     );
   }
 

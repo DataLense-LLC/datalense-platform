@@ -167,6 +167,7 @@ interface WorksheetViewProps {
   clearCounter: number;
   initialState?: Partial<WorksheetProjectState> | null;
   onStatusChange?: (status: WorksheetStatusInfo) => void;
+  onStateChange?: (state: WorksheetProjectState) => void;
 }
 
 interface AggregatedMark {
@@ -188,6 +189,7 @@ function WorksheetView({
   clearCounter,
   initialState,
   onStatusChange,
+  onStateChange,
 }, ref) {
   const sourceTables = droppedTables.length > 0 ? droppedTables : activeSource.sheets;
   const primaryTable = sourceTables[0] ?? activeSource.sheets[0];
@@ -289,6 +291,40 @@ function WorksheetView({
       droppedTableIds: droppedTables.map((t) => t.id),
     }),
   }));
+
+  useEffect(() => {
+    onStateChange?.({
+      kind: 'worksheet',
+      sheetLabel,
+      columnPills,
+      rowPills,
+      filterPills,
+      filterValues,
+      colorField,
+      sizeField,
+      labelField,
+      showLabels,
+      chartKind,
+      sortMode,
+      selectedSlice,
+      droppedTableIds: droppedTables.map((t) => t.id),
+    });
+  }, [
+    chartKind,
+    colorField,
+    columnPills,
+    droppedTables,
+    filterPills,
+    filterValues,
+    labelField,
+    onStateChange,
+    rowPills,
+    selectedSlice,
+    sheetLabel,
+    showLabels,
+    sizeField,
+    sortMode,
+  ]);
 
   useEffect(() => {
     if (swapCounter === 0) return;

@@ -1,5 +1,12 @@
 export { SuperstoreDashboard } from './SuperstoreDashboard';
 export type { SuperstoreDashboardHandle } from './SuperstoreDashboard';
+export { DashboardBuilder } from './DashboardBuilder';
+export type {
+  ComposedDashboardState,
+  DashboardSizePreset,
+} from './DashboardBuilder';
+export { SheetVisualPreview } from './SheetVisualPreview';
+export type { CrossFilterSelection } from './SheetVisualPreview';
 export { DescriptiveTab } from './DescriptiveTab';
 export { PrescriptiveTab } from './PrescriptiveTab';
 export { AnnotationsTab, InsightsPreviewStrip } from './AnnotationsTab';

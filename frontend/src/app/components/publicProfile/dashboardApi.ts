@@ -1,6 +1,7 @@
 import { SAMPLE_SUPERSTORE_SOURCE } from '../workspace/excelParser';
 import type { DataSourceConfig, SheetItem } from '../workspace/types';
 import type { WorksheetProjectState } from '../workspace/WorksheetView';
+import type { ComposedDashboardState } from '../workspace/dashboard/DashboardBuilder';
 import {
   DEFAULT_INSIGHTS,
   DEFAULT_VISUALS,
@@ -482,6 +483,38 @@ export function parseWorksheetState(
         chartKind: parsed.chartKind ?? 'horizontal-bars',
         sortMode: parsed.sortMode ?? 'none',
         selectedSlice: parsed.selectedSlice ?? null,
+        droppedTableIds: Array.isArray(parsed.droppedTableIds)
+          ? parsed.droppedTableIds
+          : [],
+      };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export function parseComposedDashboardState(
+  item?: SavedDashboardPayload | null
+): ComposedDashboardState | null {
+  if (!item?.visualConfigJson) return null;
+  try {
+    const parsed = JSON.parse(item.visualConfigJson) as Partial<ComposedDashboardState>;
+    if (
+      item.category === 'Composed Dashboard' ||
+      parsed.kind === 'composed-dashboard'
+    ) {
+      return {
+        kind: 'composed-dashboard',
+        dashboardLabel: parsed.dashboardLabel || 'Dashboard 1',
+        title: parsed.title || item.title || 'Dashboard 1',
+        showTitle: Boolean(parsed.showTitle),
+        sizePreset: parsed.sizePreset ?? 'auto',
+        placedSheetIds: Array.isArray(parsed.placedSheetIds)
+          ? parsed.placedSheetIds
+          : [],
+        sheets:
+          parsed.sheets && typeof parsed.sheets === 'object' ? parsed.sheets : {},
         droppedTableIds: Array.isArray(parsed.droppedTableIds)
           ? parsed.droppedTableIds
           : [],

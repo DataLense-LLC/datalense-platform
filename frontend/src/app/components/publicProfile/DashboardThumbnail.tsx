@@ -3,6 +3,7 @@ import type { ChartKind } from '../workspace/ShowMePanel';
 interface DashboardThumbnailProps {
   variant:
     | 'superstore'
+    | 'composed-dashboard'
     | 'reimagined'
     | 'fluxwell'
     | 'web-growth'
@@ -14,6 +15,45 @@ interface DashboardThumbnailProps {
 }
 
 export function DashboardThumbnail({ variant }: DashboardThumbnailProps) {
+  if (variant === 'composed-dashboard') {
+    return (
+      <svg viewBox="0 0 320 180" className="w-full h-full block bg-[#F2F4F7]">
+        <rect width="320" height="22" fill="#2D5E7D" />
+        <rect x="10" y="7" width="84" height="8" rx="2" fill="#FFFFFF" opacity="0.85" />
+        <rect x="10" y="30" width="146" height="68" rx="4" fill="#FFFFFF" stroke="#DCE1E7" />
+        <rect x="20" y="42" width="38" height="7" rx="1" fill="#4E79A7" />
+        <rect x="20" y="54" width="76" height="7" rx="1" fill="#4E79A7" />
+        <rect x="20" y="66" width="108" height="7" rx="1" fill="#4E79A7" />
+        <rect x="20" y="78" width="58" height="7" rx="1" fill="#4E79A7" />
+        <rect x="164" y="30" width="146" height="68" rx="4" fill="#FFFFFF" stroke="#DCE1E7" />
+        <polyline
+          points="178,84 206,60 236,70 264,46 296,56"
+          fill="none"
+          stroke="#4E79A7"
+          strokeWidth="2.5"
+        />
+        <circle cx="206" cy="60" r="3" fill="#4E79A7" />
+        <circle cx="264" cy="46" r="3" fill="#4E79A7" />
+        <rect x="10" y="106" width="146" height="64" rx="4" fill="#FFFFFF" stroke="#DCE1E7" />
+        <circle cx="83" cy="138" r="22" fill="#4E79A7" />
+        <path d="M 83 138 L 83 116 A 22 22 0 0 1 103 147 Z" fill="#F28E2B" />
+        <path d="M 83 138 L 103 147 A 22 22 0 0 1 68 154 Z" fill="#E15759" />
+        <rect x="164" y="106" width="146" height="64" rx="4" fill="#FFFFFF" stroke="#DCE1E7" />
+        {[184, 212, 240, 268].map((x, i) => (
+          <rect
+            key={x}
+            x={x}
+            y={156 - (i % 3 + 1) * 12}
+            width="16"
+            height={(i % 3 + 1) * 12}
+            fill="#4E79A7"
+            rx="1"
+          />
+        ))}
+      </svg>
+    );
+  }
+
   if (variant.startsWith('worksheet-')) {
     const chart = variant.replace('worksheet-', '') as ChartKind;
     return (

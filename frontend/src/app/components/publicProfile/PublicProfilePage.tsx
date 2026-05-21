@@ -20,6 +20,7 @@ import {
   deleteDashboard,
   FEATURED_BUSINESS_DASHBOARDS,
   listDashboards,
+  parseComposedDashboardState,
   parseWorksheetState,
   reconstructDataSource,
   type StorageSource,
@@ -49,9 +50,17 @@ function DashboardCard({
   onDelete,
 }: DashboardCardProps) {
   const worksheetState = parseWorksheetState(dashboard);
+  const composedState = parseComposedDashboardState(dashboard);
   const thumbnailVariant = worksheetState
     ? (`worksheet-${worksheetState.chartKind}` as const)
-    : ('superstore' as const);
+    : composedState
+      ? ('composed-dashboard' as const)
+      : ('superstore' as const);
+  const badgeText = worksheetState
+    ? 'Worksheet'
+    : composedState
+      ? `Dashboard (${composedState.placedSheetIds.length})`
+      : 'Dashboard';
 
   return (
     <article className="bg-white border border-[#E2E5E9] rounded-[6px] shadow-[0_1px_4px_rgba(15,23,42,0.06)] hover:shadow-[0_6px_18px_rgba(15,23,42,0.1)] transition-shadow flex flex-col">
@@ -70,7 +79,7 @@ function DashboardCard({
         </div>
         {isSaved && (
           <span className="absolute left-2.5 top-2.5 px-2 py-0.5 rounded-full bg-white/90 border border-[#DCE1E7] text-[10px] font-semibold text-[#334155]">
-            {worksheetState ? 'Worksheet' : 'Dashboard'}
+            {badgeText}
           </span>
         )}
       </button>

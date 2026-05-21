@@ -20,6 +20,7 @@ export {
   incrementLikes,
   incrementViews,
   listDashboards,
+  parseComposedDashboardState,
   parseWorksheetState,
   reconstructDataSource,
   serializeDatasetSnapshot,
