@@ -655,11 +655,11 @@ export function HomePage({ dataSource: propDataSource }: HomePageProps) {
           <button
             type="button"
             onClick={() => navigate('/public-profile')}
-            title="Open Public Profile gallery"
+            title="Open Saved Dashboards"
             className="px-2.5 py-1 rounded-[2px] flex items-center gap-1.5 text-[12px] font-medium text-[#2D5E7D] hover:bg-[#EBF3F9] border border-[#C6DCEB] transition-colors cursor-pointer flex-shrink-0"
           >
             <Globe className="w-3.5 h-3.5" />
-            <span>Public Profile</span>
+            <span>Saved Dashboards</span>
           </button>
 
           {activeTab.kind === 'sheet' && (

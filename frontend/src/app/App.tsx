@@ -17,6 +17,7 @@ import {
   AuthProvider,
   DashboardAuthPage,
 } from './components/auth';
+import { JupyterLabPage } from './components/jupyterLab';
 
 function LandingPage() {
   return (
@@ -51,6 +52,7 @@ export default function App() {
           <Route path="/pdf-converters/split" element={<SplitPdfPage />} />
           <Route path="/pdf-converters/pdf-to-word" element={<PdfToWordPage />} />
           <Route path="/pdf-converters/word-to-pdf" element={<WordToPdfPage />} />
+          <Route path="/jupyter-lab" element={<JupyterLabPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

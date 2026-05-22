@@ -449,7 +449,7 @@ export const SuperstoreDashboard = forwardRef<
               className="px-3 py-1.5 bg-[#1B96FF] hover:bg-[#0D7CE0] disabled:opacity-60 text-white text-[12px] font-medium rounded-[2px] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Save className="w-3.5 h-3.5" />
-              <span>{isSaving ? 'Saving...' : 'Save to Public Profile'}</span>
+              <span>{isSaving ? 'Saving...' : 'Save Dashboard'}</span>
             </button>
           )}
 

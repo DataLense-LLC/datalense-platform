@@ -239,7 +239,7 @@ export function PublicProfilePage() {
             +datalense
           </span>
           <span className="text-[19px] font-light tracking-tight text-[#1B96FF]">
-            public
+            dashboards
           </span>
         </button>
 

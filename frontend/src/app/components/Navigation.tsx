@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ChevronDown, FileStack, LayoutDashboard, LogOut } from 'lucide-react';
+import { ChevronDown, Code2, FileStack, LayoutDashboard, LogOut } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { useAuth } from './auth';
 
@@ -73,6 +73,28 @@ export function Navigation() {
                     role="menuitem"
                     onClick={() => {
                       setProductOpen(false);
+                      navigate('/workspace');
+                    }}
+                    className="w-full text-left flex items-start gap-3 px-3 py-2.5 rounded-md hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  >
+                    <span className="w-8 h-8 rounded-md bg-[#EFF6FF] dark:bg-blue-950/60 text-[#1E3A8A] dark:text-blue-400 flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <LayoutDashboard className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <div className="text-[13.5px] font-semibold text-gray-900 dark:text-white">
+                        DataLense Workspace
+                      </div>
+                      <div className="text-[11.5px] text-gray-500 dark:text-slate-400">
+                        Connect data and build dashboards
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setProductOpen(false);
                       navigate('/pdf-converters');
                     }}
                     className="w-full text-left flex items-start gap-3 px-3 py-2.5 rounded-md hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
@@ -95,19 +117,19 @@ export function Navigation() {
                     role="menuitem"
                     onClick={() => {
                       setProductOpen(false);
-                      navigate('/workspace');
+                      navigate('/jupyter-lab');
                     }}
                     className="w-full text-left flex items-start gap-3 px-3 py-2.5 rounded-md hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                   >
-                    <span className="w-8 h-8 rounded-md bg-[#EFF6FF] dark:bg-blue-950/60 text-[#1E3A8A] dark:text-blue-400 flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <LayoutDashboard className="w-4 h-4" />
+                    <span className="w-8 h-8 rounded-md bg-[#FFF3EB] dark:bg-orange-950/60 text-[#F37626] dark:text-orange-400 flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <Code2 className="w-4 h-4" />
                     </span>
                     <div>
                       <div className="text-[13.5px] font-semibold text-gray-900 dark:text-white">
-                        DataLense Workspace
+                        JupyterLab
                       </div>
                       <div className="text-[11.5px] text-gray-500 dark:text-slate-400">
-                        Connect data and build dashboards
+                        Run Python notebooks in browser
                       </div>
                     </div>
                   </button>
