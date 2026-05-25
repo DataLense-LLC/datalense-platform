@@ -18,6 +18,7 @@ import {
   DashboardAuthPage,
 } from './components/auth';
 import { JupyterLabPage } from './components/jupyterLab';
+import { ExcelEditorPage } from './components/excelEditor';
 
 function LandingPage() {
   return (
@@ -53,6 +54,7 @@ export default function App() {
           <Route path="/pdf-converters/pdf-to-word" element={<PdfToWordPage />} />
           <Route path="/pdf-converters/word-to-pdf" element={<WordToPdfPage />} />
           <Route path="/jupyter-lab" element={<JupyterLabPage />} />
+          <Route path="/excel-editor" element={<ExcelEditorPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
