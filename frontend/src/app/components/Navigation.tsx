@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ChevronDown, Code2, FileSpreadsheet, FileStack, LayoutDashboard, LogOut } from 'lucide-react';
+import { ChevronDown, Code2, FileSpreadsheet, FileStack, FileText, LayoutDashboard, LogOut } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { useAuth } from './auth';
 
@@ -152,6 +152,28 @@ export function Navigation() {
                       </div>
                       <div className="text-[11.5px] text-gray-500 dark:text-slate-400">
                         Edit spreadsheets and formulas online
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setProductOpen(false);
+                      navigate('/resume-editor');
+                    }}
+                    className="w-full text-left flex items-start gap-3 px-3 py-2.5 rounded-md hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  >
+                    <span className="w-8 h-8 rounded-md bg-[#FDF2F4] dark:bg-rose-950/60 text-[#A51C30] dark:text-rose-400 flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <FileText className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <div className="text-[13.5px] font-semibold text-gray-900 dark:text-white">
+                        Resume Editor
+                      </div>
+                      <div className="text-[11.5px] text-gray-500 dark:text-slate-400">
+                        Harvard template with PDF &amp; DOCX export
                       </div>
                     </div>
                   </button>

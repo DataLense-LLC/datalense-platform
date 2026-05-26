@@ -19,6 +19,7 @@ import {
 } from './components/auth';
 import { JupyterLabPage } from './components/jupyterLab';
 import { ExcelEditorPage } from './components/excelEditor';
+import { ResumeEditorPage } from './components/resumeEditor';
 
 function LandingPage() {
   return (
@@ -55,6 +56,7 @@ export default function App() {
           <Route path="/pdf-converters/word-to-pdf" element={<WordToPdfPage />} />
           <Route path="/jupyter-lab" element={<JupyterLabPage />} />
           <Route path="/excel-editor" element={<ExcelEditorPage />} />
+          <Route path="/resume-editor" element={<ResumeEditorPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
