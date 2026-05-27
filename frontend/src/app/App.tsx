@@ -20,6 +20,7 @@ import {
 import { JupyterLabPage } from './components/jupyterLab';
 import { ExcelEditorPage } from './components/excelEditor';
 import { ResumeEditorPage } from './components/resumeEditor';
+import { LatexEditorPage } from './components/latexEditor';
 
 function LandingPage() {
   return (
@@ -57,6 +58,7 @@ export default function App() {
           <Route path="/jupyter-lab" element={<JupyterLabPage />} />
           <Route path="/excel-editor" element={<ExcelEditorPage />} />
           <Route path="/resume-editor" element={<ResumeEditorPage />} />
+          <Route path="/latex-editor" element={<LatexEditorPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
