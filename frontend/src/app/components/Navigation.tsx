@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ChevronDown, Code2, FileSpreadsheet, FileStack, FileText, LayoutDashboard, LogOut, Sigma } from 'lucide-react';
+import { ChevronDown, Code2, FileSpreadsheet, FileStack, FileText, Gamepad2, LayoutDashboard, LogOut, Sigma } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { useAuth } from './auth';
 
@@ -8,7 +8,9 @@ export function Navigation() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [productOpen, setProductOpen] = useState(false);
+  const [rndOpen, setRndOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const rndDropdownRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -18,9 +20,18 @@ export function Navigation() {
       ) {
         setProductOpen(false);
       }
+      if (
+        rndDropdownRef.current &&
+        !rndDropdownRef.current.contains(event.target as Node)
+      ) {
+        setRndOpen(false);
+      }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setProductOpen(false);
+      if (event.key === 'Escape') {
+        setProductOpen(false);
+        setRndOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('keydown', handleKeyDown);
@@ -50,7 +61,10 @@ export function Navigation() {
             <div ref={dropdownRef} className="relative">
               <button
                 type="button"
-                onClick={() => setProductOpen((prev) => !prev)}
+                onClick={() => {
+                  setRndOpen(false);
+                  setProductOpen((prev) => !prev);
+                }}
                 aria-expanded={productOpen}
                 aria-haspopup="menu"
                 className="flex items-center gap-1 text-sm font-medium text-gray-700 dark:text-slate-200 hover:text-[#1E3A8A] dark:hover:text-blue-400 transition-colors cursor-pointer py-1"
@@ -196,6 +210,58 @@ export function Navigation() {
                       </div>
                       <div className="text-[11.5px] text-gray-500 dark:text-slate-400">
                         Write and compile LaTeX like Overleaf
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div ref={rndDropdownRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setProductOpen(false);
+                  setRndOpen((prev) => !prev);
+                }}
+                aria-expanded={rndOpen}
+                aria-haspopup="menu"
+                className="flex items-center gap-1 text-sm font-medium text-gray-700 dark:text-slate-200 hover:text-[#1E3A8A] dark:hover:text-blue-400 transition-colors cursor-pointer py-1"
+              >
+                <span>Research &amp; Development</span>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform ${
+                    rndOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {rndOpen && (
+                <div
+                  role="menu"
+                  className="absolute left-0 top-full mt-2 w-[260px] bg-white dark:bg-slate-900 rounded-lg border border-gray-200 dark:border-slate-700 shadow-[0_12px_32px_rgba(15,23,42,0.16)] p-2 z-50"
+                >
+                  <div className="px-3 pt-1 pb-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-gray-400 dark:text-slate-500">
+                    Gaming
+                  </div>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setRndOpen(false);
+                      navigate('/rnd/gaming/mech-game');
+                    }}
+                    className="w-full text-left flex items-start gap-3 px-3 py-2.5 rounded-md hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  >
+                    <span className="w-8 h-8 rounded-md bg-[#E0F2FE] dark:bg-sky-950/60 text-[#0284C7] dark:text-sky-400 flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <Gamepad2 className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <div className="text-[13.5px] font-semibold text-gray-900 dark:text-white">
+                        Mech Game
+                      </div>
+                      <div className="text-[11.5px] text-gray-500 dark:text-slate-400">
+                        AirMech jet 3D flight sandbox
                       </div>
                     </div>
                   </button>
