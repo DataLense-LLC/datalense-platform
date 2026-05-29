@@ -8,12 +8,16 @@ const MIN_ALTITUDE = 1.8;
 const MAX_ALTITUDE = 10.5;
 const BASE_ALTITUDE = 4.2;
 
-const CRUISE_SPEED = 58;
-const BOOST_SPEED = 98;
-const ACCELERATION = 112;
-const DRAG = 4.2;
+const JET_CRUISE_SPEED = 58;
+const JET_ACCELERATION = 112;
+const JET_DRAG = 4.2;
 const VERTICAL_SPEED = 30;
 
+const MECH_SPEED = 14;
+const MECH_ACCELERATION = 64;
+const MECH_DRAG = 5.2;
+
+const TRANSFORM_SPEED = 2.4;
 const TRAIL_POINTS = 28;
 
 interface WingTrail {
@@ -22,7 +26,7 @@ interface WingTrail {
   material: THREE.LineBasicMaterial;
   geometry: THREE.BufferGeometry;
   initialized: boolean;
-  update: (worldPos: THREE.Vector3, visible: boolean) => void;
+  update: (worldPos: THREE.Vector3, visible: boolean, opacityScale: number) => void;
   dispose: () => void;
 }
 
@@ -45,7 +49,7 @@ function createWingTrail(): WingTrail {
     material,
     geometry,
     initialized: false,
-    update(worldPos: THREE.Vector3, visible: boolean) {
+    update(worldPos: THREE.Vector3, visible: boolean, opacityScale: number) {
       if (!trail.initialized) {
         for (let i = 0; i < TRAIL_POINTS; i++) {
           positions[i * 3] = worldPos.x;
@@ -64,7 +68,8 @@ function createWingTrail(): WingTrail {
         positions[2] = worldPos.z;
       }
       geometry.attributes.position.needsUpdate = true;
-      material.opacity = visible ? 0.5 : 0.14;
+      material.opacity = (visible ? 0.5 : 0.14) * opacityScale;
+      mesh.visible = opacityScale > 0.04;
     },
     dispose() {
       geometry.dispose();
@@ -112,7 +117,6 @@ export function MechGamePage() {
       320
     );
 
-    // Three-point outdoor lighting tuned for crisp medium-fidelity metallic readability
     const hemiLight = new THREE.HemisphereLight(0xcfe4ff, 0x4b5563, 0.85);
     scene.add(hemiLight);
 
@@ -155,9 +159,28 @@ export function MechGamePage() {
       'Space',
     ]);
 
+    let isMech = false;
+    let transformProgress = 0; // 0 = Jet, 1 = Mech
+    let transformPulse = 0;
+    let savedJetAltitude = BASE_ALTITUDE;
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (preventKeys.has(event.code)) {
         event.preventDefault();
+      }
+      if (
+        (event.code === 'ShiftLeft' || event.code === 'ShiftRight') &&
+        !event.repeat
+      ) {
+        if (!isMech) {
+          savedJetAltitude = THREE.MathUtils.clamp(
+            jet.root.position.y,
+            BASE_ALTITUDE * 0.8,
+            MAX_ALTITUDE
+          );
+        }
+        isMech = !isMech;
+        transformPulse = 1.0;
       }
       pressed.add(event.code);
     };
@@ -174,7 +197,7 @@ export function MechGamePage() {
     window.addEventListener('keyup', handleKeyUp);
     window.addEventListener('blur', handleBlur);
 
-    // Flight state
+    // Flight & locomotion state
     const velocity = new THREE.Vector3();
     const targetInput = new THREE.Vector3();
     const camPos = new THREE.Vector3(0, 18.5, 21.5);
@@ -184,10 +207,11 @@ export function MechGamePage() {
     const leftTipWorld = new THREE.Vector3();
     const rightTipWorld = new THREE.Vector3();
 
-    let yaw = 0; // 0 faces -Z
+    let yaw = 0;
     let bankRoll = 0;
     let pitchTilt = 0;
     let verticalVel = 0;
+    let walkPhase = 0;
     let elapsed = 0;
     let lastTime = performance.now();
     let rafId = 0;
@@ -211,7 +235,16 @@ export function MechGamePage() {
       lastTime = now;
       elapsed += dt;
 
-      // Read horizontal movement (AirMech-style world/camera aligned flight)
+      // Advance Jet <-> Mech transformation
+      const targetTransform = isMech ? 1 : 0;
+      if (transformProgress < targetTransform) {
+        transformProgress = Math.min(targetTransform, transformProgress + TRANSFORM_SPEED * dt);
+      } else if (transformProgress > targetTransform) {
+        transformProgress = Math.max(targetTransform, transformProgress - TRANSFORM_SPEED * dt);
+      }
+      transformPulse = Math.max(0, transformPulse - dt * 2.2);
+
+      // Horizontal input
       let moveX = 0;
       let moveZ = 0;
       if (pressed.has('KeyA') || pressed.has('ArrowLeft')) moveX -= 1;
@@ -219,24 +252,17 @@ export function MechGamePage() {
       if (pressed.has('KeyW') || pressed.has('ArrowUp')) moveZ -= 1;
       if (pressed.has('KeyS') || pressed.has('ArrowDown')) moveZ += 1;
 
-      let moveY = 0;
-      if (pressed.has('Space') || pressed.has('KeyE')) moveY += 1;
-      if (pressed.has('KeyQ') || pressed.has('KeyC')) moveY -= 1;
+      const accel = THREE.MathUtils.lerp(JET_ACCELERATION, MECH_ACCELERATION, transformProgress);
+      const drag = THREE.MathUtils.lerp(JET_DRAG, MECH_DRAG, transformProgress);
+      const maxSpeed = THREE.MathUtils.lerp(JET_CRUISE_SPEED, MECH_SPEED, transformProgress);
 
-      const boosting =
-        pressed.has('ShiftLeft') || pressed.has('ShiftRight');
-      const maxSpeed = boosting ? BOOST_SPEED : CRUISE_SPEED;
-
-      const hasInput = moveX !== 0 || moveZ !== 0;
-      if (hasInput) {
+      if (moveX !== 0 || moveZ !== 0) {
         targetInput.set(moveX, 0, moveZ).normalize();
-        const accel = boosting ? ACCELERATION * 1.45 : ACCELERATION;
         velocity.x += targetInput.x * accel * dt;
         velocity.z += targetInput.z * accel * dt;
       }
 
-      // Apply aerodynamic drag
-      const damp = Math.exp(-DRAG * dt);
+      const damp = Math.exp(-drag * dt);
       velocity.x *= damp;
       velocity.z *= damp;
 
@@ -247,20 +273,39 @@ export function MechGamePage() {
         velocity.z *= s;
       }
 
-      // Vertical climb/descend with gentle damping
-      const targetVy = moveY * VERTICAL_SPEED;
-      verticalVel = THREE.MathUtils.lerp(verticalVel, targetVy, Math.min(1, dt * 8));
+      // Altitude handling: drop cleanly to deck in Mech mode, lift & fly freely in Jet mode
+      if (isMech) {
+        const targetY = 0;
+        const nextY = THREE.MathUtils.lerp(jet.root.position.y, targetY, Math.min(1, dt * 7.5));
+        verticalVel = (nextY - jet.root.position.y) / Math.max(dt, 0.001);
+        jet.root.position.y = Math.max(0, nextY);
+      } else if (transformProgress > 0.15) {
+        // Ascending during Mech -> Jet takeoff
+        const nextY = THREE.MathUtils.lerp(
+          jet.root.position.y,
+          savedJetAltitude,
+          Math.min(1, dt * 6.5)
+        );
+        verticalVel = (nextY - jet.root.position.y) / Math.max(dt, 0.001);
+        jet.root.position.y = nextY;
+      } else {
+        let moveY = 0;
+        if (pressed.has('Space') || pressed.has('KeyE')) moveY += 1;
+        if (pressed.has('KeyQ') || pressed.has('KeyC')) moveY -= 1;
+        const targetVy = moveY * VERTICAL_SPEED;
+        verticalVel = THREE.MathUtils.lerp(verticalVel, targetVy, Math.min(1, dt * 8));
+        jet.root.position.y = THREE.MathUtils.clamp(
+          jet.root.position.y + verticalVel * dt,
+          MIN_ALTITUDE,
+          MAX_ALTITUDE
+        );
+        savedJetAltitude = jet.root.position.y;
+      }
 
-      // Integrate position
+      // Integrate XZ and clamp inside 20-meter radius circular perimeter
       jet.root.position.x += velocity.x * dt;
       jet.root.position.z += velocity.z * dt;
-      jet.root.position.y = THREE.MathUtils.clamp(
-        jet.root.position.y + verticalVel * dt,
-        MIN_ALTITUDE,
-        MAX_ALTITUDE
-      );
 
-      // Enforce 20-meter radius circular perimeter with smooth tangential sliding
       const distFromCenter = Math.hypot(jet.root.position.x, jet.root.position.z);
       if (distFromCenter > MAX_FLIGHT_RADIUS) {
         const nx = jet.root.position.x / distFromCenter;
@@ -275,54 +320,64 @@ export function MechGamePage() {
         }
       }
 
-      // Compute AirMech jet heading, bank roll, and pitch attitude
       const currentSpeed = Math.hypot(velocity.x, velocity.z);
-      const speedRatio = THREE.MathUtils.clamp(currentSpeed / BOOST_SPEED, 0, 1);
+      const jetSpeedRatio = THREE.MathUtils.clamp(currentSpeed / 30, 0, 1);
+      const mechSpeedRatio = THREE.MathUtils.clamp(currentSpeed / 12, 0, 1);
+      const speedRatio = THREE.MathUtils.lerp(jetSpeedRatio, mechSpeedRatio, transformProgress);
 
       let targetRoll = 0;
       if (currentSpeed > 0.35) {
-        // Heading facing velocity (-Z local forward)
         const targetYaw = Math.atan2(-velocity.x, -velocity.z);
         const yawDiff = shortestAngleDiff(yaw, targetYaw);
-        const turnRate = boosting ? 7.2 : 6.2;
+        const turnRate = THREE.MathUtils.lerp(6.8, 9.5, transformProgress);
         yaw += yawDiff * Math.min(1, dt * turnRate);
-        targetRoll = THREE.MathUtils.clamp(yawDiff * 1.45, -0.72, 0.72);
+        targetRoll =
+          THREE.MathUtils.clamp(yawDiff * 1.45, -0.72, 0.72) * (1 - transformProgress);
       }
 
       bankRoll = THREE.MathUtils.lerp(bankRoll, targetRoll, Math.min(1, dt * 7.5));
-      const targetPitch =
-        THREE.MathUtils.clamp(verticalVel * 0.045, -0.32, 0.32) -
-        speedRatio * (boosting ? 0.14 : 0.08);
-      pitchTilt = THREE.MathUtils.lerp(pitchTilt, targetPitch, Math.min(1, dt * 6.5));
+      const jetPitch =
+        THREE.MathUtils.clamp(verticalVel * 0.025, -0.32, 0.32) - jetSpeedRatio * 0.08;
+      const mechLean = -mechSpeedRatio * 0.09;
+      const targetPitch = THREE.MathUtils.lerp(jetPitch, mechLean, transformProgress);
+      pitchTilt = THREE.MathUtils.lerp(pitchTilt, targetPitch, Math.min(1, dt * 7));
 
-      // Subtle living hover bob when hovering near idle
-      const hoverAmp = THREE.MathUtils.lerp(0.14, 0.03, speedRatio);
-      const hoverOffset = Math.sin(elapsed * 2.6) * hoverAmp;
+      // Advance walk stride when moving in Mech mode
+      if (transformProgress > 0.25 && currentSpeed > 0.25) {
+        walkPhase += dt * currentSpeed * 0.92;
+      }
+
+      // Hover bob in Jet mode; non-negative stride bounce in Mech mode so feet never sink underground
+      const jetHover = Math.sin(elapsed * 2.6) * THREE.MathUtils.lerp(0.14, 0.03, jetSpeedRatio);
+      const mechBounce = Math.abs(Math.sin(walkPhase)) * 0.12 * mechSpeedRatio;
+      jet.body.position.y = THREE.MathUtils.lerp(jetHover, mechBounce, transformProgress);
 
       jet.root.rotation.set(0, yaw, 0);
-      jet.body.position.y = hoverOffset;
       jet.body.rotation.order = 'YXZ';
       jet.body.rotation.x = pitchTilt;
       jet.body.rotation.z = bankRoll;
 
-      jet.update(elapsed, speedRatio, boosting && currentSpeed > 2.5);
+      jet.update(elapsed, speedRatio, transformProgress, walkPhase, transformPulse);
       jet.root.updateMatrixWorld(true);
 
-      // Update wingtip vapor trails
+      // Update wingtip contrails (fade out when transformed into Mech)
       jet.leftWingTip.getWorldPosition(leftTipWorld);
       jet.rightWingTip.getWorldPosition(rightTipWorld);
-      const showContrails = currentSpeed > 5.0 || boosting;
-      leftTrail.update(leftTipWorld, showContrails);
-      rightTrail.update(rightTipWorld, showContrails);
+      leftTrail.update(leftTipWorld, currentSpeed > 5.0, 1 - transformProgress);
+      rightTrail.update(rightTipWorld, currentSpeed > 5.0, 1 - transformProgress);
 
-      // Update arena shader, beacons, radar, and ground reticle
       arena.update(elapsed, dt, jet.root.position);
 
-      // Classic AirMech elevated angled camera with gentle velocity lead & boost FOV kick
-      const leadX = velocity.x * 0.24;
-      const leadZ = velocity.z * 0.24;
-      const camLift = 13.8 + (jet.root.position.y - BASE_ALTITUDE) * 0.45;
-      const camBack = 18.2 + (boosting && currentSpeed > 2 ? 2.2 : 0);
+      // Camera subtly lowers & moves closer in Mech mode, lifts back out in Jet mode
+      const leadScale = THREE.MathUtils.lerp(0.14, 0.22, transformProgress);
+      const leadX = velocity.x * leadScale;
+      const leadZ = velocity.z * leadScale;
+      const camLift = THREE.MathUtils.lerp(
+        13.8 + (jet.root.position.y - BASE_ALTITUDE) * 0.45,
+        7.8,
+        transformProgress
+      );
+      const camBack = THREE.MathUtils.lerp(18.2, 11.4, transformProgress);
 
       desiredCamPos.set(
         jet.root.position.x * 0.62 + leadX,
@@ -331,21 +386,15 @@ export function MechGamePage() {
       );
       desiredCamTarget.set(
         jet.root.position.x * 0.8 + leadX * 0.4,
-        jet.root.position.y * 0.65,
+        jet.root.position.y * 0.65 + transformProgress * 1.45,
         jet.root.position.z * 0.8 + leadZ * 0.4
       );
 
-      const camSmooth = 1 - Math.exp(-5.2 * dt);
+      const camSmooth = 1 - Math.exp(-5.4 * dt);
       camPos.lerp(desiredCamPos, camSmooth);
       camTarget.lerp(desiredCamTarget, camSmooth);
       camera.position.copy(camPos);
       camera.lookAt(camTarget);
-
-      const targetFov = boosting && currentSpeed > 2.5 ? 54 : 48;
-      if (Math.abs(camera.fov - targetFov) > 0.05) {
-        camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, Math.min(1, dt * 6));
-        camera.updateProjectionMatrix();
-      }
 
       renderer.render(scene, camera);
     };
