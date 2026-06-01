@@ -10,12 +10,18 @@ export interface AirMechJetRig {
   thrusterLight: THREE.PointLight;
   leftWingTip: THREE.Object3D;
   rightWingTip: THREE.Object3D;
+  getMuzzlePositions: (
+    leftOut: THREE.Vector3,
+    rightOut: THREE.Vector3,
+    transform: number
+  ) => void;
   update: (
     time: number,
     speedRatio: number,
     transform: number,
     walkPhase: number,
-    transformPulse: number
+    transformPulse: number,
+    muzzleFlash: number
   ) => void;
   dispose: () => void;
 }
@@ -188,6 +194,20 @@ export function createAirMechJet(): AirMechJetRig {
       blending: THREE.AdditiveBlending,
     })
   );
+
+  const muzzleFlashMat = trackMat(
+    new THREE.MeshBasicMaterial({
+      color: 0xfef08a,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+
+  const muzzleFlashGeo = trackGeo(new THREE.ConeGeometry(0.16, 0.72, 6));
+  muzzleFlashGeo.rotateX(-Math.PI / 2);
+  muzzleFlashGeo.translate(0, 0, -0.34);
 
   const enableShadows = (mesh: THREE.Mesh) => {
     mesh.castShadow = true;
@@ -441,7 +461,7 @@ export function createAirMechJet(): AirMechJetRig {
     side: -1 | 1;
   }
 
-  const createArm = (side: -1 | 1): ArmRig => {
+  const createArm = (side: -1 | 1): ArmRig & { muzzle: THREE.Object3D; flash: THREE.Mesh } => {
     const shoulderPivot = new THREE.Group();
     body.add(shoulderPivot);
 
@@ -496,7 +516,16 @@ export function createAirMechJet(): AirMechJetRig {
     muzzle.position.set(side * 0.26, -0.48, -0.84);
     elbowPivot.add(muzzle);
 
-    return { shoulderPivot, elbowPivot, side };
+    const muzzleAnchor = new THREE.Object3D();
+    muzzleAnchor.position.set(side * 0.26, -0.48, -0.96);
+    elbowPivot.add(muzzleAnchor);
+
+    const flash = new THREE.Mesh(muzzleFlashGeo, muzzleFlashMat);
+    flash.position.copy(muzzleAnchor.position);
+    flash.visible = false;
+    elbowPivot.add(flash);
+
+    return { shoulderPivot, elbowPivot, side, muzzle: muzzleAnchor, flash };
   };
 
   const leftArm = createArm(-1);
@@ -506,7 +535,13 @@ export function createAirMechJet(): AirMechJetRig {
   const packPivot = new THREE.Group();
   body.add(packPivot);
 
-  const wingPivots: { pivot: THREE.Group; side: -1 | 1; tip: THREE.Object3D }[] = [];
+  const wingPivots: {
+    pivot: THREE.Group;
+    side: -1 | 1;
+    tip: THREE.Object3D;
+    gunMuzzle: THREE.Object3D;
+    gunFlash: THREE.Mesh;
+  }[] = [];
 
   for (const side of [-1, 1] as const) {
     const wingPivot = new THREE.Group();
@@ -584,7 +619,16 @@ export function createAirMechJet(): AirMechJetRig {
     tip.position.set(side * 2.54, -0.02, 1.42);
     wingPivot.add(tip);
 
-    wingPivots.push({ pivot: wingPivot, side, tip });
+    const gunMuzzle = new THREE.Object3D();
+    gunMuzzle.position.set(side * 1.45, -0.24, -0.58);
+    wingPivot.add(gunMuzzle);
+
+    const gunFlash = new THREE.Mesh(muzzleFlashGeo, muzzleFlashMat);
+    gunFlash.position.copy(gunMuzzle.position);
+    gunFlash.visible = false;
+    wingPivot.add(gunFlash);
+
+    wingPivots.push({ pivot: wingPivot, side, tip, gunMuzzle, gunFlash });
   }
 
   // Twin canted vertical tail stabilizers on the pack
@@ -659,12 +703,31 @@ export function createAirMechJet(): AirMechJetRig {
   thrusterLight.position.set(0, 0.05, 1.9);
   packPivot.add(thrusterLight);
 
+  const tmpJetPos = new THREE.Vector3();
+  const tmpMechPos = new THREE.Vector3();
+
+  const getMuzzlePositions = (
+    leftOut: THREE.Vector3,
+    rightOut: THREE.Vector3,
+    transform: number
+  ) => {
+    const t = easeInOutCubic(THREE.MathUtils.clamp(transform, 0, 1));
+    wingPivots[0].gunMuzzle.getWorldPosition(tmpJetPos);
+    leftArm.muzzle.getWorldPosition(tmpMechPos);
+    leftOut.lerpVectors(tmpJetPos, tmpMechPos, t);
+
+    wingPivots[1].gunMuzzle.getWorldPosition(tmpJetPos);
+    rightArm.muzzle.getWorldPosition(tmpMechPos);
+    rightOut.lerpVectors(tmpJetPos, tmpMechPos, t);
+  };
+
   const update = (
     time: number,
     speedRatio: number,
     transform: number,
     walkPhase: number,
-    transformPulse: number
+    transformPulse: number,
+    muzzleFlash: number
   ) => {
     const t = easeInOutCubic(THREE.MathUtils.clamp(transform, 0, 1));
     const jetWeight = 1 - t;
@@ -779,6 +842,21 @@ export function createAirMechJet(): AirMechJetRig {
       transformRing.visible = false;
       transformRingMat.opacity = 0;
     }
+
+    // 11. Twin muzzle flash cones on active mode's barrels
+    const showFlash = muzzleFlash > 0.08;
+    muzzleFlashMat.opacity = muzzleFlash * 0.92;
+    const flashScale = 0.75 + muzzleFlash * 0.95;
+    const jetFlashOn = showFlash && t < 0.55;
+    const mechFlashOn = showFlash && t >= 0.45;
+    wingPivots[0].gunFlash.visible = jetFlashOn;
+    wingPivots[1].gunFlash.visible = jetFlashOn;
+    wingPivots[0].gunFlash.scale.setScalar(flashScale);
+    wingPivots[1].gunFlash.scale.setScalar(flashScale);
+    leftArm.flash.visible = mechFlashOn;
+    rightArm.flash.visible = mechFlashOn;
+    leftArm.flash.scale.setScalar(flashScale);
+    rightArm.flash.scale.setScalar(flashScale);
   };
 
   const dispose = () => {
@@ -797,6 +875,7 @@ export function createAirMechJet(): AirMechJetRig {
     thrusterLight,
     leftWingTip: wingPivots[0].tip,
     rightWingTip: wingPivots[1].tip,
+    getMuzzlePositions,
     update,
     dispose,
   };

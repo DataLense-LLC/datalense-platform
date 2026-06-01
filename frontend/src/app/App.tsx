@@ -22,6 +22,7 @@ import { ExcelEditorPage } from './components/excelEditor';
 import { ResumeEditorPage } from './components/resumeEditor';
 import { LatexEditorPage } from './components/latexEditor';
 import { MechGamePage } from './components/researchAndDevelopment/gaming/mechGame';
+import { TankGamePage } from './components/researchAndDevelopment/gaming/tankGame';
 
 function LandingPage() {
   return (
@@ -61,6 +62,7 @@ export default function App() {
           <Route path="/resume-editor" element={<ResumeEditorPage />} />
           <Route path="/latex-editor" element={<LatexEditorPage />} />
           <Route path="/rnd/gaming/mech-game" element={<MechGamePage />} />
+          <Route path="/rnd/gaming/tank-game" element={<TankGamePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

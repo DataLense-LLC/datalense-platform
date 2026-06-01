@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { createAirMechJet } from './airMechModel';
 import { ARENA_RADIUS, createArenaScene } from './arenaScene';
+import { createWeaponsSystem } from './weaponsSystem';
 
 const MAX_FLIGHT_RADIUS = ARENA_RADIUS - 1.8;
 const MIN_ALTITUDE = 1.8;
@@ -149,6 +150,9 @@ export function MechGamePage() {
     scene.add(leftTrail.mesh);
     scene.add(rightTrail.mesh);
 
+    const weapons = createWeaponsSystem();
+    scene.add(weapons.group);
+
     // Input state
     const pressed = new Set<string>();
     const preventKeys = new Set([
@@ -163,6 +167,37 @@ export function MechGamePage() {
     let transformProgress = 0; // 0 = Jet, 1 = Mech
     let transformPulse = 0;
     let savedJetAltitude = BASE_ALTITUDE;
+    let isFiring = false;
+    const mouseNdc = new THREE.Vector2(0, 0);
+    const raycaster = new THREE.Raycaster();
+    const aimPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -BASE_ALTITUDE);
+    const aimPoint = new THREE.Vector3(0, BASE_ALTITUDE, -10);
+    const leftMuzzlePos = new THREE.Vector3();
+    const rightMuzzlePos = new THREE.Vector3();
+    const fallbackAimDir = new THREE.Vector3(0, 0, -1);
+
+    const updateMouseNdc = (clientX: number, clientY: number) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouseNdc.x = ((clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
+      mouseNdc.y = -((clientY - rect.top) / Math.max(rect.height, 1)) * 2 + 1;
+    };
+
+    const handlePointerMove = (event: PointerEvent) => {
+      updateMouseNdc(event.clientX, event.clientY);
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      updateMouseNdc(event.clientX, event.clientY);
+      if (event.button === 0) {
+        isFiring = true;
+      }
+    };
+
+    const handlePointerUp = (event: PointerEvent) => {
+      if (event.button === 0) {
+        isFiring = false;
+      }
+    };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (preventKeys.has(event.code)) {
@@ -191,11 +226,16 @@ export function MechGamePage() {
 
     const handleBlur = () => {
       pressed.clear();
+      isFiring = false;
     };
 
     window.addEventListener('keydown', handleKeyDown, { passive: false });
     window.addEventListener('keyup', handleKeyUp);
     window.addEventListener('blur', handleBlur);
+    renderer.domElement.addEventListener('pointermove', handlePointerMove);
+    renderer.domElement.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handleBlur);
 
     // Flight & locomotion state
     const velocity = new THREE.Vector3();
@@ -325,8 +365,35 @@ export function MechGamePage() {
       const mechSpeedRatio = THREE.MathUtils.clamp(currentSpeed / 12, 0, 1);
       const speedRatio = THREE.MathUtils.lerp(jetSpeedRatio, mechSpeedRatio, transformProgress);
 
+      // Raycast mouse onto horizontal plane at current muzzle altitude
+      const aimHeight = THREE.MathUtils.lerp(
+        jet.root.position.y,
+        jet.root.position.y + 1.85,
+        transformProgress
+      );
+      aimPlane.constant = -aimHeight;
+      raycaster.setFromCamera(mouseNdc, camera);
+      const hasAimHit = raycaster.ray.intersectPlane(aimPlane, aimPoint) !== null;
+      if (!hasAimHit) {
+        aimPoint.set(
+          jet.root.position.x - Math.sin(yaw) * 14,
+          aimHeight,
+          jet.root.position.z - Math.cos(yaw) * 14
+        );
+      }
+
       let targetRoll = 0;
-      if (currentSpeed > 0.35) {
+      if (isFiring) {
+        const dx = aimPoint.x - jet.root.position.x;
+        const dz = aimPoint.z - jet.root.position.z;
+        if (dx * dx + dz * dz > 0.09) {
+          const targetYaw = Math.atan2(-dx, -dz);
+          const yawDiff = shortestAngleDiff(yaw, targetYaw);
+          yaw += yawDiff * Math.min(1, dt * 14);
+          targetRoll =
+            THREE.MathUtils.clamp(yawDiff * 1.15, -0.58, 0.58) * (1 - transformProgress);
+        }
+      } else if (currentSpeed > 0.35) {
         const targetYaw = Math.atan2(-velocity.x, -velocity.z);
         const yawDiff = shortestAngleDiff(yaw, targetYaw);
         const turnRate = THREE.MathUtils.lerp(6.8, 9.5, transformProgress);
@@ -357,8 +424,27 @@ export function MechGamePage() {
       jet.body.rotation.x = pitchTilt;
       jet.body.rotation.z = bankRoll;
 
-      jet.update(elapsed, speedRatio, transformProgress, walkPhase, transformPulse);
+      jet.update(
+        elapsed,
+        speedRatio,
+        transformProgress,
+        walkPhase,
+        transformPulse,
+        weapons.getMuzzleFlashIntensity()
+      );
       jet.root.updateMatrixWorld(true);
+
+      // Fire dual tracer bullet streams from wing cannons (Jet) or arm blasters (Mech)
+      jet.getMuzzlePositions(leftMuzzlePos, rightMuzzlePos, transformProgress);
+      fallbackAimDir.set(-Math.sin(yaw), 0, -Math.cos(yaw)).normalize();
+      weapons.update(
+        dt,
+        isFiring,
+        leftMuzzlePos,
+        rightMuzzlePos,
+        aimPoint,
+        fallbackAimDir
+      );
 
       // Update wingtip contrails (fade out when transformed into Mech)
       jet.leftWingTip.getWorldPosition(leftTipWorld);
@@ -407,6 +493,11 @@ export function MechGamePage() {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('blur', handleBlur);
+      renderer.domElement.removeEventListener('pointermove', handlePointerMove);
+      renderer.domElement.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handleBlur);
+      weapons.dispose();
       leftTrail.dispose();
       rightTrail.dispose();
       jet.dispose();
@@ -421,7 +512,7 @@ export function MechGamePage() {
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 w-screen h-screen overflow-hidden bg-slate-900 select-none"
+      className="fixed inset-0 w-screen h-screen overflow-hidden bg-slate-900 select-none cursor-crosshair"
     />
   );
 }
