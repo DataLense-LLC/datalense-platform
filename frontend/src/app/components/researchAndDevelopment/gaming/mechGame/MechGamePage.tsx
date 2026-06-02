@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { PauseMenu } from '../PauseMenu';
 import { createAirMechJet } from './airMechModel';
 import { ARENA_RADIUS, createArenaScene } from './arenaScene';
 import { createWeaponsSystem } from './weaponsSystem';
@@ -90,6 +91,13 @@ function shortestAngleDiff(current: number, target: number): number {
 
 export function MechGamePage() {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
+
+  const setPausedState = (next: boolean) => {
+    pausedRef.current = next;
+    setPaused(next);
+  };
 
   useEffect(() => {
     const container = containerRef.current;
@@ -187,6 +195,7 @@ export function MechGamePage() {
     };
 
     const handlePointerDown = (event: PointerEvent) => {
+      if (pausedRef.current) return;
       updateMouseNdc(event.clientX, event.clientY);
       if (event.button === 0) {
         isFiring = true;
@@ -200,6 +209,17 @@ export function MechGamePage() {
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.code === 'Escape' && !event.repeat) {
+        event.preventDefault();
+        const next = !pausedRef.current;
+        setPausedState(next);
+        if (next) {
+          pressed.clear();
+          isFiring = false;
+        }
+        return;
+      }
+      if (pausedRef.current) return;
       if (preventKeys.has(event.code)) {
         event.preventDefault();
       }
@@ -273,6 +293,10 @@ export function MechGamePage() {
       rafId = requestAnimationFrame(animate);
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
+      if (pausedRef.current) {
+        renderer.render(scene, camera);
+        return;
+      }
       elapsed += dt;
 
       // Advance Jet <-> Mech transformation
@@ -510,9 +534,14 @@ export function MechGamePage() {
   }, []);
 
   return (
-    <div
-      ref={containerRef}
-      className="fixed inset-0 w-screen h-screen overflow-hidden bg-slate-900 select-none cursor-crosshair"
-    />
+    <>
+      <div
+        ref={containerRef}
+        className={`fixed inset-0 w-screen h-screen overflow-hidden bg-slate-900 select-none ${
+          paused ? 'cursor-default' : 'cursor-crosshair'
+        }`}
+      />
+      <PauseMenu open={paused} onContinue={() => setPausedState(false)} />
+    </>
   );
 }

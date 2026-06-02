@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { PauseMenu } from '../PauseMenu';
 import { ARENA_RADIUS, createBattlefieldScene } from './battlefieldScene';
 import { createTankBallistics, HitFeedbackKind } from './tankBallistics';
 import { createTankRig } from './tankModel';
@@ -39,6 +40,14 @@ function shortestAngleDiff(current: number, target: number): number {
 
 export function TankGamePage() {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
+
+  const setPausedState = (next: boolean) => {
+    pausedRef.current = next;
+    setPaused(next);
+  };
+
   const [hud, setHud] = useState<HudSnapshot>({
     speedKmh: 0,
     gear: 'N',
@@ -145,6 +154,18 @@ export function TankGamePage() {
     let hitTimer = 0;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Escape' && !e.repeat) {
+        e.preventDefault();
+        const next = !pausedRef.current;
+        setPausedState(next);
+        if (next) {
+          pressed.clear();
+          rightDragging = false;
+          firingCoax = false;
+        }
+        return;
+      }
+      if (pausedRef.current) return;
       if (preventKeys.has(e.code)) e.preventDefault();
       ballistics.unlockAudio();
 
@@ -175,6 +196,7 @@ export function TankGamePage() {
     };
 
     const handlePointerMove = (e: PointerEvent) => {
+      if (pausedRef.current) return;
       updateMouseNdc(e.clientX, e.clientY);
       const dx = e.clientX - lastPtrX;
       const dy = e.clientY - lastPtrY;
@@ -207,6 +229,7 @@ export function TankGamePage() {
     };
 
     const handlePointerDown = (e: PointerEvent) => {
+      if (pausedRef.current) return;
       ballistics.unlockAudio();
       lastPtrX = e.clientX;
       lastPtrY = e.clientY;
@@ -224,6 +247,7 @@ export function TankGamePage() {
     };
 
     const handleWheel = (e: WheelEvent) => {
+      if (pausedRef.current) return;
       e.preventDefault();
       if (sniperMode) {
         sniperZoom = THREE.MathUtils.clamp(sniperZoom - e.deltaY * 0.002, 1.0, 2.8);
@@ -284,6 +308,11 @@ export function TankGamePage() {
       rafId = requestAnimationFrame(animate);
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
+      if (pausedRef.current) {
+        ballistics.updateEngineAudio(0, false);
+        renderer.render(scene, camera);
+        return;
+      }
       elapsed += dt;
 
       // Read tank drive controls
@@ -536,7 +565,9 @@ export function TankGamePage() {
     <div className="fixed inset-0 w-screen h-screen overflow-hidden bg-slate-900 select-none font-mono">
       <div
         ref={containerRef}
-        className={`w-full h-full ${hud.sniperMode ? 'cursor-none' : 'cursor-crosshair'}`}
+        className={`w-full h-full ${
+          paused ? 'cursor-default' : hud.sniperMode ? 'cursor-none' : 'cursor-crosshair'
+        }`}
       />
 
       {/* Gunner Sniper Sight Overlay (War Thunder mil-dot ballistic reticle) */}
@@ -699,6 +730,8 @@ export function TankGamePage() {
           WASD · LMB · SPACE · SHIFT · RMB
         </div>
       </div>
+
+      <PauseMenu open={paused} onContinue={() => setPausedState(false)} />
     </div>
   );
 }
