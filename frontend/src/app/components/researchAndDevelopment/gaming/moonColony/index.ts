@@ -1,0 +1,1 @@
+export { MoonColonyPage } from './MoonColonyPage';

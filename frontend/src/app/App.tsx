@@ -23,6 +23,7 @@ import { ResumeEditorPage } from './components/resumeEditor';
 import { LatexEditorPage } from './components/latexEditor';
 import { MechGamePage } from './components/researchAndDevelopment/gaming/mechGame';
 import { TankGamePage } from './components/researchAndDevelopment/gaming/tankGame';
+import { MoonColonyPage } from './components/researchAndDevelopment/gaming/moonColony';
 import { WebBuilderPage } from './components/researchAndDevelopment/webBuilder';
 import { MacbookRepairPage } from './components/researchAndDevelopment/macbookRepair';
 
@@ -65,6 +66,7 @@ export default function App() {
           <Route path="/latex-editor" element={<LatexEditorPage />} />
           <Route path="/rnd/gaming/mech-game" element={<MechGamePage />} />
           <Route path="/rnd/gaming/tank-game" element={<TankGamePage />} />
+          <Route path="/rnd/gaming/moon-colony" element={<MoonColonyPage />} />
           <Route path="/rnd/web-builder" element={<WebBuilderPage />} />
           <Route path="/rnd/macbook-repair" element={<MacbookRepairPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
