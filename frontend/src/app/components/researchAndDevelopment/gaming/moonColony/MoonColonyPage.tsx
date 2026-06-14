@@ -28,7 +28,8 @@ import {
   ROCKET_MODULES,
 } from './stage1Config';
 import { createLaunchpadScene, LaunchpadSceneHandle } from './stage1Scene';
-import { FacilityId, ResourceKey, ResourceMap, RocketModuleId } from './types';
+import { Stage2FlightView } from './Stage2FlightView';
+import { FacilityId, ResourceKey, ResourceMap, RocketModuleId, StageId } from './types';
 
 function playSynthTone(
   ctxRef: React.MutableRefObject<AudioContext | null>,
@@ -106,6 +107,7 @@ export function MoonColonyPage() {
   const sceneHandleRef = useRef<LaunchpadSceneHandle | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
 
+  const [activeStage, setActiveStage] = useState<StageId>(1);
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(false);
   const [resources, setResources] = useState<ResourceMap>(INITIAL_RESOURCES);
@@ -215,8 +217,9 @@ export function MoonColonyPage() {
   const manualGatherRef = useRef(manualGather);
   manualGatherRef.current = manualGather;
 
-  // Mount Three.js Earth Launchpad scene
+  // Mount Three.js Earth Launchpad scene (active during Stage 1)
   useEffect(() => {
+    if (activeStage !== 1) return;
     const container = containerRef.current;
     if (!container) return;
 
@@ -379,7 +382,7 @@ export function MoonColonyPage() {
         container.removeChild(renderer.domElement);
       }
     };
-  }, []);
+  }, [activeStage]);
 
   const buyFacility = (id: FacilityId) => {
     const def = FACILITIES.find((f) => f.id === id);
@@ -420,6 +423,25 @@ export function MoonColonyPage() {
     circuits: 'Chip Fab (+2 CHIP)',
   };
 
+  if (activeStage === 2) {
+    return (
+      <>
+        <Stage2FlightView
+          paused={paused}
+          muted={muted}
+          onToggleMute={() => setMuted((m) => !m)}
+          onBackToStage1={() => {
+            setStageComplete(false);
+            setLaunchActive(false);
+            launchElapsedRef.current = 0;
+            setActiveStage(1);
+          }}
+        />
+        <PauseMenu open={paused} onContinue={() => setPaused(false)} />
+      </>
+    );
+  }
+
   return (
     <div className="fixed inset-0 w-screen h-screen overflow-hidden bg-slate-950 text-slate-100 select-none">
       {/* Full-viewport 3D Earth Launchpad */}
@@ -439,9 +461,14 @@ export function MoonColonyPage() {
             <span className="px-2.5 py-1 rounded-full bg-orange-500/90 text-white font-semibold">
               1 · Build Ship
             </span>
-            <span className="px-2.5 py-1 rounded-full text-slate-400 flex items-center gap-1">
-              <Lock className="w-3 h-3" /> 2 · Flight
-            </span>
+            <button
+              type="button"
+              onClick={() => setActiveStage(2)}
+              className="px-2.5 py-1 rounded-full text-sky-300 hover:bg-white/10 flex items-center gap-1 cursor-pointer"
+              title="Jump straight to Stage 2: Lunar Flight"
+            >
+              <Rocket className="w-3 h-3" /> 2 · Flight
+            </button>
             <span className="px-2.5 py-1 rounded-full text-slate-400 flex items-center gap-1">
               <Lock className="w-3 h-3" /> 3 · Colony
             </span>
@@ -705,24 +732,27 @@ export function MoonColonyPage() {
             </div>
             <h2 className="text-xl font-bold text-white">Stage 1 Complete!</h2>
             <p className="text-sm text-slate-300 mt-1.5 leading-relaxed">
-              Your lunar spacecraft has cleared the pad and is heading toward the Moon.
-              Stage 2 (flight to the Moon) and Stage 3 (landing &amp; colony before O₂ runs
-              out) are ready to build next.
+              Your lunar spacecraft has cleared the pad and is entering the debris corridor.
+              Pilot past broken satellites and orbital junk to reach the Moon!
             </p>
             <div className="mt-5 flex items-center justify-center gap-2.5">
               <button
                 type="button"
-                onClick={resetStage1}
-                className="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-400 text-sm font-semibold text-white cursor-pointer"
+                onClick={() => {
+                  setStageComplete(false);
+                  setLaunchActive(false);
+                  setActiveStage(2);
+                }}
+                className="px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-sm font-semibold text-white cursor-pointer"
               >
-                Replay Stage 1
+                Begin Stage 2: Flight →
               </button>
               <button
                 type="button"
-                onClick={() => navigate('/')}
+                onClick={resetStage1}
                 className="px-4 py-2 rounded-lg border border-white/20 bg-white/5 hover:bg-white/10 text-sm font-semibold text-white cursor-pointer"
               >
-                Home
+                Replay
               </button>
             </div>
           </div>
