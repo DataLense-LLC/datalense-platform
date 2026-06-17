@@ -29,6 +29,7 @@ import {
 } from './stage1Config';
 import { createLaunchpadScene, LaunchpadSceneHandle } from './stage1Scene';
 import { Stage2FlightView } from './Stage2FlightView';
+import { Stage3ColonyView } from './Stage3ColonyView';
 import { FacilityId, ResourceKey, ResourceMap, RocketModuleId, StageId } from './types';
 
 function playSynthTone(
@@ -436,6 +437,27 @@ export function MoonColonyPage() {
             launchElapsedRef.current = 0;
             setActiveStage(1);
           }}
+          onStartStage3={() => setActiveStage(3)}
+        />
+        <PauseMenu open={paused} onContinue={() => setPaused(false)} />
+      </>
+    );
+  }
+
+  if (activeStage === 3) {
+    return (
+      <>
+        <Stage3ColonyView
+          paused={paused}
+          muted={muted}
+          onToggleMute={() => setMuted((m) => !m)}
+          onBackToStage1={() => {
+            setStageComplete(false);
+            setLaunchActive(false);
+            launchElapsedRef.current = 0;
+            setActiveStage(1);
+          }}
+          onBackToStage2={() => setActiveStage(2)}
         />
         <PauseMenu open={paused} onContinue={() => setPaused(false)} />
       </>
@@ -469,9 +491,14 @@ export function MoonColonyPage() {
             >
               <Rocket className="w-3 h-3" /> 2 · Flight
             </button>
-            <span className="px-2.5 py-1 rounded-full text-slate-400 flex items-center gap-1">
-              <Lock className="w-3 h-3" /> 3 · Colony
-            </span>
+            <button
+              type="button"
+              onClick={() => setActiveStage(3)}
+              className="px-2.5 py-1 rounded-full text-emerald-300 hover:bg-white/10 flex items-center gap-1 cursor-pointer"
+              title="Jump straight to Stage 3: Landing & Colony"
+            >
+              3 · Colony
+            </button>
           </div>
         </div>
 

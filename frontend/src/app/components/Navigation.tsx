@@ -305,7 +305,7 @@ export function Navigation() {
                         Moon Colony
                       </div>
                       <div className="text-[11.5px] text-gray-500 dark:text-slate-400">
-                        Stages 1–2: Build ship &amp; fly to Moon
+                        3-stage lunar mission simulator
                       </div>
                     </div>
                   </button>

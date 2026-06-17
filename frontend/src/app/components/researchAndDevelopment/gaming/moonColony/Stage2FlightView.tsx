@@ -17,6 +17,7 @@ interface Stage2FlightViewProps {
   muted: boolean;
   onToggleMute: () => void;
   onBackToStage1: () => void;
+  onStartStage3: () => void;
   onStage2Complete?: () => void;
 }
 
@@ -112,6 +113,7 @@ export function Stage2FlightView({
   muted,
   onToggleMute,
   onBackToStage1,
+  onStartStage3,
   onStage2Complete,
 }: Stage2FlightViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -503,9 +505,14 @@ export function Stage2FlightView({
             <span className="px-2.5 py-1 rounded-full bg-sky-500/90 text-white font-semibold">
               2 · Flight
             </span>
-            <span className="px-2.5 py-1 rounded-full text-slate-400 flex items-center gap-1">
-              <Lock className="w-3 h-3" /> 3 · Colony
-            </span>
+            <button
+              type="button"
+              onClick={onStartStage3}
+              className="px-2.5 py-1 rounded-full text-emerald-300 hover:bg-white/10 flex items-center gap-1 cursor-pointer"
+              title="Jump straight to Stage 3: Landing & Colony"
+            >
+              3 · Colony
+            </button>
           </div>
         </div>
 
@@ -602,23 +609,23 @@ export function Stage2FlightView({
               <strong>{hud.dodged}</strong> hazards.
             </p>
             <p className="text-xs text-slate-400 mt-2">
-              Stage 3 (landing &amp; setting up your colony before O₂ runs out) is ready to
-              build next.
+              Begin lunar descent and establish all 5 colony modules before your oxygen
+              runs out.
             </p>
             <div className="mt-5 flex items-center justify-center gap-2.5">
               <button
                 type="button"
-                onClick={() => restartRef.current()}
-                className="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-sm font-semibold text-white flex items-center gap-1.5 cursor-pointer"
+                onClick={onStartStage3}
+                className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-sm font-semibold text-white cursor-pointer"
               >
-                <RotateCcw className="w-4 h-4" /> Fly Again
+                Begin Stage 3: Land →
               </button>
               <button
                 type="button"
-                onClick={onBackToStage1}
-                className="px-4 py-2 rounded-lg border border-white/20 bg-white/5 hover:bg-white/10 text-sm font-semibold text-white cursor-pointer"
+                onClick={() => restartRef.current()}
+                className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-sm font-semibold text-white flex items-center gap-1.5 cursor-pointer"
               >
-                Stage 1
+                <RotateCcw className="w-4 h-4" /> Fly Again
               </button>
             </div>
           </div>
