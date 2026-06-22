@@ -21,6 +21,7 @@ import { JupyterLabPage } from './components/jupyterLab';
 import { ExcelEditorPage } from './components/excelEditor';
 import { ResumeEditorPage } from './components/resumeEditor';
 import { LatexEditorPage } from './components/latexEditor';
+import { JobTrackerPage } from './components/jobTracker';
 import { MechGamePage } from './components/researchAndDevelopment/gaming/mechGame';
 import { TankGamePage } from './components/researchAndDevelopment/gaming/tankGame';
 import { MoonColonyPage } from './components/researchAndDevelopment/gaming/moonColony';
@@ -64,6 +65,7 @@ export default function App() {
           <Route path="/excel-editor" element={<ExcelEditorPage />} />
           <Route path="/resume-editor" element={<ResumeEditorPage />} />
           <Route path="/latex-editor" element={<LatexEditorPage />} />
+          <Route path="/job-tracker" element={<JobTrackerPage />} />
           <Route path="/rnd/gaming/mech-game" element={<MechGamePage />} />
           <Route path="/rnd/gaming/tank-game" element={<TankGamePage />} />
           <Route path="/rnd/gaming/moon-colony" element={<MoonColonyPage />} />

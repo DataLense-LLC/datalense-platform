@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
 import {
   CheckCircle2,
   Flame,
-  Lock,
   Rocket,
   RotateCcw,
   Shield,
