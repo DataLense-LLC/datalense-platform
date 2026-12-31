@@ -75,7 +75,7 @@ export function Hero() {
             {/* Elevated app window frame */}
             <div className="relative rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.14)] dark:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.65)] overflow-hidden">
               <img
-                src="/home-image.png"
+                src={`${import.meta.env.BASE_URL}home-image.png`}
                 alt="DataLense workspace showing Orders, People, and Returns relationships and data preview"
                 className="w-full h-auto block object-cover transition-transform duration-500 ease-out hover:scale-[1.03]"
               />

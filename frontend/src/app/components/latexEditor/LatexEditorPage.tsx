@@ -221,7 +221,7 @@ export function LatexEditorPage() {
             className="flex items-center gap-2 hover:opacity-90 transition-opacity cursor-pointer flex-shrink-0"
           >
             <img
-              src="/logo-512.png"
+              src={`${import.meta.env.BASE_URL}logo-512.png`}
               alt="DataLense"
               className="w-6 h-6 object-contain brightness-125"
             />

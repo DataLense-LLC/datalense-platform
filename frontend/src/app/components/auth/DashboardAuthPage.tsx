@@ -97,7 +97,7 @@ export function DashboardAuthPage() {
           className="flex items-center gap-2 cursor-pointer hover:opacity-85 transition-opacity"
         >
           <div className="w-8 h-8 bg-[#1E3A8A] rounded flex items-center justify-center">
-            <img src="/logo-512.png" alt="DataLense logo" className="h-8 w-8" />
+            <img src={`${import.meta.env.BASE_URL}logo-512.png`} alt="DataLense logo" className="h-8 w-8" />
           </div>
           <span className="text-xl font-semibold text-[#1E3A8A] dark:text-white">
             DataLense

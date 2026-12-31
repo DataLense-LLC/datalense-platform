@@ -262,7 +262,7 @@ export function JobTrackerPage() {
               onClick={() => navigate('/')}
               className="flex items-center gap-2 hover:opacity-85 cursor-pointer"
             >
-              <img src="/logo-512.png" alt="DataLense" className="w-7 h-7 rounded" />
+              <img src={`${import.meta.env.BASE_URL}logo-512.png`} alt="DataLense" className="w-7 h-7 rounded" />
               <span className="font-bold text-base tracking-tight text-slate-900 dark:text-white">
                 Job Tracker
               </span>

@@ -335,7 +335,7 @@ export function JupyterLabPage() {
             className="flex items-center gap-2 hover:opacity-85 transition-opacity cursor-pointer"
           >
             <div className="w-6 h-6 bg-[#1E3A8A] rounded flex items-center justify-center">
-              <img src="/logo-512.png" alt="DataLense" className="h-6 w-6" />
+              <img src={`${import.meta.env.BASE_URL}logo-512.png`} alt="DataLense" className="h-6 w-6" />
             </div>
             <span className="text-[15px] font-semibold text-[#1E3A8A]">DataLense</span>
           </button>

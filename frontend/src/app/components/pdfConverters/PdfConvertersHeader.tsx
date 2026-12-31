@@ -18,7 +18,7 @@ export function PdfConvertersHeader({ active = 'home' }: PdfConvertersHeaderProp
           className="flex items-center gap-2 cursor-pointer hover:opacity-85 transition-opacity flex-shrink-0"
         >
           <div className="w-7 h-7 bg-[#1E3A8A] rounded flex items-center justify-center">
-            <img src="/logo-512.png" alt="DataLense logo" className="h-7 w-7" />
+            <img src={`${import.meta.env.BASE_URL}logo-512.png`} alt="DataLense logo" className="h-7 w-7" />
           </div>
           <span className="text-[18px] font-semibold text-[#1E3A8A]">DataLense</span>
           <span className="text-[11px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-[#FEE2E2] text-[#E5322D] inline-flex items-center gap-1">
